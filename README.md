@@ -3,7 +3,8 @@
 Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befindet sich in aktiver Entwicklung.
 
 ## Aktueller Stand
-- Third-Person-Figur mit flüssigerer Kameranachführung, einstellbarem Zoom und mobiler Touch-Steuerung.
+- Third-Person-Figur mit flüssigerer Kameranachführung, einstellbarem Zoom und größenangepasster Touch-Steuerung.
+- Für Handy-Querformat vorbereitet: HUD und Touch-Steuerung passen ihre Größe und Position an die Bildschirmbreite an; Android-Orientierung ist auf Landscape gesetzt.
 - Vereinfachter Haram-Innenhof mit Kaaba, Arkaden, Kuppeln, Minaretten, Marmordetails und Palmen.
 - Bewegte Pilgerfiguren mit unterschiedlichen Gewandfarben.
 - Separate Lernbereiche für Miqat, Mina, Arafat, Muzdalifa und Jamarat.
@@ -27,6 +28,9 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 
 ## Wichtiger Hinweis
 Dies ist weiterhin ein technischer und visueller Prototyp, noch kein fertiges Spiel. Die 3D-Modelle sind überwiegend prozedural erzeugte Platzhalter. Die Hadsch-Abläufe unterscheiden sich je nach Hadsch-Form, Rechtsschule und persönlicher Situation. Religiöse Inhalte müssen vor einer Veröffentlichung anhand qualifizierter Quellen geprüft werden. Der Simulator ersetzt keine Gelehrtenberatung oder offizielle Reiseanweisungen.
+
+## Handy-Unterstützung
+Die Bedienoberfläche ist für Touch und Querformat vorbereitet. Es gibt noch keinen fertigen Android-APK/AAB-Build und keine Geräteprüfung. Dafür müssen in Godot Android-Exportvorlagen eingerichtet, ein Exportprofil erstellt und das Spiel auf mehreren Bildschirmgrößen getestet werden.
 
 ## Entwicklungsstand / technische Grenzen
 Die Änderungen werden im Repository bereitgestellt. Ein tatsächlicher Starttest in einer lokalen Godot-Installation und ein Android-Build sind in dieser Entwicklungsumgebung nicht möglich und müssen anschließend auf einem Gerät geprüft werden.
