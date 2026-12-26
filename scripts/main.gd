@@ -8,8 +8,10 @@ var stage_title: Label
 var stage_body: Label
 var progress_label: Label
 var place_label: Label
-var pilgrim_nodes: Array[MeshInstance3D] = []
+var pilgrim_nodes: Array[Node3D] = []
 var pilgrim_angles: Array[float] = []
+var pilgrim_phases: Array[float] = []
+var pilgrim_base_heights: Array[float] = []
 var waypoint_node: Node3D
 var waypoint_light: OmniLight3D
 var waypoint_label: Label3D
@@ -75,10 +77,16 @@ func _process(delta: float) -> void:
         var crowd_delta := minf(crowd_update_timer, 0.08)
         crowd_update_timer = 0.0
         for i in range(pilgrim_nodes.size()):
-            pilgrim_angles[i] += crowd_delta * (0.12 if i % 2 == 0 else -0.10)
-            var radius := 10.5 + float(i % 4) * 1.15
+            var orbit_speed := 0.10 + float(i % 5) * 0.012
+            var direction := 1.0 if i % 3 != 0 else -1.0
+            pilgrim_angles[i] += crowd_delta * orbit_speed * direction
+            var ring_index := int(i / 12) % 4
+            var radius := 10.0 + float(ring_index) * 1.35
             var angle: float = pilgrim_angles[i]
-            pilgrim_nodes[i].position = Vector3(cos(angle) * radius, 0.78, sin(angle) * radius)
+            var bob := sin(Time.get_ticks_msec() * 0.003 + pilgrim_phases[i]) * 0.035
+            var pilgrim := pilgrim_nodes[i]
+            pilgrim.position = Vector3(cos(angle) * radius, pilgrim_base_heights[i] + bob, sin(angle) * radius)
+            pilgrim.rotation.y = -angle + (PI * 0.5 if direction > 0.0 else -PI * 0.5)
 
 func _build_world() -> void:
     var world_env := WorldEnvironment.new()
@@ -154,52 +162,103 @@ func _build_world() -> void:
     _build_courtyard_details()
     _build_haram_architecture()
 
-    var crowd_count := 28 if mobile_mode else 44
+    var crowd_count := 28 if mobile_mode else 52
     for i in range(crowd_count):
-        var angle := TAU * float(i) / 44.0
-        var radius := 10.5 + float(i % 4) * 1.15
-        var pilgrim := MeshInstance3D.new()
-        var capsule := CapsuleMesh.new()
-        capsule.radius = 0.27
-        capsule.height = 1.5
-        pilgrim.mesh = capsule
-        var mat := StandardMaterial3D.new()
-        var robe_colors := [Color(0.91,0.89,0.82), Color(0.24,0.34,0.42), Color(0.48,0.28,0.19), Color(0.76,0.76,0.69), Color(0.32,0.39,0.27), Color(0.62,0.48,0.34)]
-        mat.albedo_color = robe_colors[i % robe_colors.size()]
-        mat.roughness = 0.96
-        pilgrim.material_override = mat
-        var body_mesh := CapsuleMesh.new()
-        body_mesh.radius = 0.27
-        body_mesh.height = 1.35
-        pilgrim.mesh = body_mesh
-        pilgrim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        pilgrim.position = Vector3(cos(angle)*radius,0.72,sin(angle)*radius)
-        var head := MeshInstance3D.new()
-        var head_mesh := SphereMesh.new()
-        head_mesh.radius = 0.19
-        head_mesh.height = 0.38
-        head.mesh = head_mesh
-        head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        var head_mat := StandardMaterial3D.new()
-        head_mat.albedo_color = Color(0.48, 0.34, 0.25)
-        head_mat.roughness = 0.95
-        head.material_override = head_mat
-        head.position = Vector3(0, 0.82, 0)
-        pilgrim.add_child(head)
-        var cap := MeshInstance3D.new()
-        var cap_mesh := SphereMesh.new()
-        cap_mesh.radius = 0.205
-        cap_mesh.height = 0.16
-        cap.mesh = cap_mesh
-        cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        var cap_mat := StandardMaterial3D.new()
-        cap_mat.albedo_color = Color(0.88, 0.85, 0.75) if i % 2 == 0 else Color(0.30, 0.35, 0.32)
-        cap.material_override = cap_mat
-        cap.position = Vector3(0, 1.00, 0)
-        pilgrim.add_child(cap)
+        var angle := TAU * float(i) / float(crowd_count)
+        var ring_index := int(i / 12) % 4
+        var radius := 10.0 + float(ring_index) * 1.35
+        var pilgrim := _create_crowd_pilgrim(i)
+        pilgrim.position = Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+        pilgrim.rotation.y = -angle + PI * 0.5
         add_child(pilgrim)
         pilgrim_nodes.append(pilgrim)
         pilgrim_angles.append(angle)
+        pilgrim_phases.append(float(i) * 1.73)
+        pilgrim_base_heights.append(0.0)
+
+
+func _create_crowd_pilgrim(index: int) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Pilgrim_%02d" % index
+
+    var robe_colors := [
+        Color(0.94, 0.92, 0.86), Color(0.83, 0.79, 0.68),
+        Color(0.28, 0.38, 0.46), Color(0.47, 0.30, 0.22),
+        Color(0.34, 0.42, 0.31), Color(0.67, 0.56, 0.42),
+        Color(0.72, 0.73, 0.69), Color(0.20, 0.25, 0.29)
+    ]
+    var skin_colors := [
+        Color(0.34, 0.23, 0.17), Color(0.48, 0.34, 0.25),
+        Color(0.65, 0.46, 0.34), Color(0.76, 0.59, 0.43),
+        Color(0.88, 0.70, 0.54)
+    ]
+    var robe_mat := StandardMaterial3D.new()
+    robe_mat.albedo_color = robe_colors[index % robe_colors.size()]
+    robe_mat.roughness = 0.94
+    var skin_mat := StandardMaterial3D.new()
+    skin_mat.albedo_color = skin_colors[(index * 3) % skin_colors.size()]
+    skin_mat.roughness = 0.96
+
+    var body := MeshInstance3D.new()
+    var body_mesh := CapsuleMesh.new()
+    body_mesh.radius = 0.25 if index % 4 == 0 else 0.29
+    body_mesh.height = 1.32 + float(index % 3) * 0.06
+    body.mesh = body_mesh
+    body.material_override = robe_mat
+    body.position.y = 0.76
+    body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    root.add_child(body)
+
+    var head := MeshInstance3D.new()
+    var head_mesh := SphereMesh.new()
+    head_mesh.radius = 0.17
+    head_mesh.height = 0.34
+    head.mesh = head_mesh
+    head.material_override = skin_mat
+    head.position = Vector3(0, 1.57, 0)
+    head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    root.add_child(head)
+
+    for side in [-1.0, 1.0]:
+        var arm := MeshInstance3D.new()
+        var arm_mesh := CapsuleMesh.new()
+        arm_mesh.radius = 0.075
+        arm_mesh.height = 0.66
+        arm.mesh = arm_mesh
+        arm.material_override = robe_mat
+        arm.position = Vector3(side * 0.32, 0.83, 0)
+        arm.rotation.z = side * -0.10
+        arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        root.add_child(arm)
+
+    # A varied cap or head covering helps distinguish silhouettes in the crowd.
+    if index % 3 != 1:
+        var cap := MeshInstance3D.new()
+        var cap_mesh := SphereMesh.new()
+        cap_mesh.radius = 0.18
+        cap_mesh.height = 0.13
+        cap.mesh = cap_mesh
+        var cap_mat := StandardMaterial3D.new()
+        cap_mat.albedo_color = Color(0.91, 0.88, 0.78) if index % 2 == 0 else Color(0.27, 0.31, 0.29)
+        cap_mat.roughness = 0.9
+        cap.material_override = cap_mat
+        cap.position = Vector3(0, 1.72, 0)
+        cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        root.add_child(cap)
+
+    # A small shoulder drape breaks up the capsule silhouette.
+    if index % 4 == 0:
+        var drape := MeshInstance3D.new()
+        var drape_mesh := BoxMesh.new()
+        drape_mesh.size = Vector3(0.56, 0.16, 0.38)
+        drape.mesh = drape_mesh
+        drape.material_override = robe_mat
+        drape.position = Vector3(0, 1.20, 0)
+        drape.rotation.z = 0.08
+        drape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        root.add_child(drape)
+
+    return root
 
 
 func _build_kaaba_kiswah_details() -> void:
