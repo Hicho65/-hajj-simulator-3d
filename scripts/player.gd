@@ -13,6 +13,7 @@ var head_node: MeshInstance3D
 var arm_nodes: Array[MeshInstance3D] = []
 var leg_pivots: Array[Node3D] = []
 var walk_clock := 0.0
+var follow_ring := false
 var stick_input := Vector2.ZERO
 var camera_yaw: float = 0.0
 @export var touch_camera_sensitivity: float = 0.006
@@ -129,7 +130,7 @@ func _ready() -> void:
     camera.current = true
     camera.near = 0.08
     add_child(camera)
-    camera.look_at(global_position + Vector3(0, 1.15, 0), Vector3.UP)
+    camera.look_at(global_position + Vector3(0, 2.42, 0), Vector3.UP)
 
 func _process(delta: float) -> void:
     var horizontal_speed := Vector2(velocity.x, velocity.z).length()
@@ -156,6 +157,13 @@ func _physics_process(delta: float) -> void:
         input_dir = stick_input
     # Movement stays relative to the camera, so touch controls remain intuitive after swiping to rotate the view.
     var direction := Vector3(input_dir.x, 0, input_dir.y).rotated(Vector3.UP, camera_yaw)
+    if input_dir.length_squared() > 0.001:
+        follow_ring = false
+    if follow_ring:
+        var radial := Vector3(global_position.x,0,global_position.z)
+        var inward := clampf((radial.length()-12.0)*0.45,-1.0,1.0)
+        direction = (Vector3.UP.cross(radial) - radial*inward).normalized()
+        camera_yaw = lerp_angle(camera_yaw,atan2(radial.x,radial.z),minf(delta*5.0,1.0))
     if direction.length() > 0.01:
         velocity.x = move_toward(velocity.x, direction.x * move_speed, acceleration * delta)
         velocity.z = move_toward(velocity.z, direction.z * move_speed, acceleration * delta)
@@ -174,7 +182,7 @@ func _physics_process(delta: float) -> void:
         var target_camera_position := global_position + _camera_offset()
         var follow_weight := 1.0 - exp(-camera_smoothing * delta)
         camera.global_position = camera.global_position.lerp(target_camera_position, follow_weight)
-        camera.look_at(global_position + Vector3(0, 1.15, 0), Vector3.UP)
+        camera.look_at(global_position + Vector3(0, 2.42, 0), Vector3.UP)
 
 func _camera_offset() -> Vector3:
     return Vector3(sin(camera_yaw) * camera_distance, camera_height, cos(camera_yaw) * camera_distance)

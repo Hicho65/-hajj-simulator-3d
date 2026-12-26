@@ -2,6 +2,7 @@ extends Node3D
 
 const PlayerScript = preload("res://scripts/player.gd")
 
+var journey = preload("res://scripts/journey.gd").new()
 var player: CharacterBody3D
 var stage_index := 0
 var stage_title: Label
@@ -65,18 +66,21 @@ func _ready() -> void:
     _build_world()
     _build_hajj_locations()
     _build_sai_area()
+    preload("res://scripts/architecture.gd").new().build(self)
     _build_waypoint()
     _build_player()
     _build_interface()
+    add_child(journey)
+    journey.setup(self)
     _update_stage()
 
 func _process(delta: float) -> void:
     if waypoint_node != null:
         waypoint_node.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.002) * 0.16
         waypoint_light.light_energy = 1.8 + sin(Time.get_ticks_msec() * 0.003) * 0.45
-    if practice_mode == "tawaf":
+    if journey.step in [6,15,19]:
         _update_tawaf_tracker()
-    else:
+    elif journey.step in [9,16]:
         _update_sai_tracker()
     _update_jamarat_tracker()
     if player.global_position.y < -3.0:
@@ -165,9 +169,17 @@ func _build_world() -> void:
     add_child(world_env)
 
     var sun := DirectionalLight3D.new()
+    sun.name = "Sun"
     sun.rotation_degrees = Vector3(-52, -28, 0)
     sun.light_energy = 1.05
-    sun.shadow_enabled = not mobile_mode
+    sun.shadow_enabled = true
+    sun.directional_shadow_max_distance = 36.0 if mobile_mode else 80.0
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if mobile_mode else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    sun.light_color = Color("ffedcf")
+    sun.light_energy = 1.32
+    env.fog_enabled = true
+    env.fog_light_color = Color("e6c6a9")
+    env.fog_density = 0.003
     add_child(sun)
 
     _add_box("Courtyard", Vector3(0,-0.3,0), Vector3(90,0.5,90), Color(0.83,0.82,0.77))
@@ -197,29 +209,6 @@ func _build_world() -> void:
 
     var arch_mesh := _arch_mesh()
     _arch(arch_mesh, Vector3(-140, 2.2, -8), 0, 5, 1.8)
-    for i in range(24):
-        var angle := TAU * float(i) / 24.0
-        _add_cylinder("Arcade column", Vector3(cos(angle)*20.0,2.3,sin(angle)*20.0), 0.48,4.6,Color(0.94,0.92,0.86))
-    for i in range(24):
-        var angle := TAU * (float(i) + 0.5) / 24.0
-        var span := 20.0 * cos(PI / 24.0)
-        _arch(arch_mesh, Vector3(cos(angle)*span, 2.55, sin(angle)*span), -angle - PI/2, 20.0 * sin(PI/24), 1.76)
-        var beam := _add_box("Inner arcade lintel", Vector3(cos(angle)*span,4.55,sin(angle)*span), Vector3(5.25,0.42,0.72), Color(0.91,0.88,0.79))
-        beam.rotation.y = -angle - PI/2
-
-    for i in range(16):
-        var angle := TAU * float(i) / 16.0
-        _add_cylinder("Outer pillar", Vector3(cos(angle)*31.0,2.1,sin(angle)*31.0), 0.38,4.2,Color(0.88,0.87,0.82))
-        var outer_beam := _add_box("Outer arcade lintel", Vector3(cos(angle + TAU / 32.0)*30.4,4.25,sin(angle + TAU / 32.0)*30.4), Vector3(12.1,0.38,0.62), Color(0.86,0.83,0.75))
-        outer_beam.rotation.y = -(angle + TAU / 32.0) - PI/2
-
-    for x in range(-4,5):
-        for z in range(-4,5):
-            if abs(x) < 2 and abs(z) < 2:
-                continue
-            var h := 5.0 + float(abs(x*3+z*5) % 5) * 2.0
-            _add_box("Distant building", Vector3(x*17.0,h*0.5-0.4,z*17.0), Vector3(8,h,8), Color(0.72,0.65,0.54))
-
     _build_kaaba_kiswah_details()
     _build_tawaf_floor_inlays()
     _build_courtyard_details()
@@ -396,44 +385,47 @@ func _build_courtyard_details() -> void:
         _add_box("Palm planter", center + Vector3(0, 0.18, 0), Vector3(3.2, 0.36, 3.2), Color(0.48, 0.43, 0.34))
         _add_palm(center)
 
-func _add_palm(center: Vector3) -> void:
-    var trunk := _add_cylinder("Palm trunk", center + Vector3(0, 2.2, 0), 0.24, 4.4, Color(0.39, 0.25, 0.13))
-    trunk.rotation.z = 0.06
-    var crown := center + Vector3(0, 4.35, 0)
-    for i in range(7):
-        var angle := TAU * float(i) / 7.0
-        var leaf := MeshInstance3D.new()
-        var leaf_mesh := CapsuleMesh.new()
-        leaf_mesh.radial_segments = 16
-        leaf_mesh.rings = 8
-        leaf_mesh.radius = 0.16
-        leaf_mesh.height = 3.3
-        leaf.mesh = leaf_mesh
-        var leaf_mat := StandardMaterial3D.new()
-        leaf_mat.albedo_color = Color(0.16, 0.34, 0.15) if i % 2 == 0 else Color(0.22, 0.42, 0.18)
-        leaf_mat.roughness = 0.9
-        leaf.material_override = leaf_mat
-        leaf.position = crown + Vector3(cos(angle) * 1.1, -0.45, sin(angle) * 1.1)
-        leaf.rotation.z = -0.72
-        leaf.rotation.y = -angle
-        add_child(leaf)
+var fronds: ArrayMesh
 
+func _add_palm(center: Vector3) -> void:
+    var trunk := _add_cylinder("Date palm",center+Vector3(0,2.1,0),0.19,4.2,Color("73513a"))
+    trunk.mesh.top_radius = 0.135
+    if fronds == null:
+        var surface := SurfaceTool.new()
+        surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+        for i in range(17):
+            var theta := i * 2.4
+            var ray := Vector3(cos(theta),0,sin(theta))
+            var side := ray.cross(Vector3.UP)
+            var length := 2.64 - i*0.087
+            var tint := Color("365528").lerp(Color("879e44"),i/18.0)
+            for k in range(13):
+                var t := k/13.0
+                var u := (k+1)/13.0
+                var a := ray*length*t+Vector3.UP*(t*(1.9+i*0.065)-t*t*length*1.15)
+                var b := ray*length*u+Vector3.UP*(u*(1.9+i*0.065)-u*u*length*1.15)
+                _quad(surface,a-side*0.025,b-side*0.02,b+side*0.02,a+side*0.025,tint)
+                var spread := 0.34*sin(PI*(t+0.07))
+                for signum in [-1,1]:
+                    var blade := side*float(signum)*spread + ray*0.3 - Vector3.UP*spread*0.65
+                    _quad(surface,a,b,b+blade*0.91,a+blade,tint.lightened(0.035*(k%3)))
+        surface.generate_normals()
+        var mat := StandardMaterial3D.new()
+        mat.vertex_color_use_as_albedo = true
+        mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+        surface.set_material(mat)
+        fronds = surface.commit()
+    var crown := MeshInstance3D.new()
+    crown.mesh = fronds
+    crown.position = center + Vector3.UP*4.18
+    crown.rotation.y = center.x*1.7 + center.z
+    add_child(crown)
 
 func _build_haram_architecture() -> void:
     # A richer architectural silhouette around the courtyard.
     var stone := Color(0.76, 0.72, 0.63)
     var shadow_stone := Color(0.43, 0.42, 0.38)
     var gold := Color(0.67, 0.46, 0.16)
-
-    # Repeated bays create a deeper, more recognisable arcade.
-    for side in [-1.0, 1.0]:
-        for i in range(9):
-            var z := -32.0 + float(i) * 8.0
-            var x: float = float(side) * 39.0
-            _add_cylinder("Haram outer arcade column", Vector3(x, 3.2, z), 0.62, 6.4, stone)
-            _add_cylinder("Column capital", Vector3(x, 6.25, z), 0.82, 0.42, gold)
-            _add_box("Arcade shadow bay", Vector3(x - side * 0.9, 7.0, z), Vector3(1.0, 0.45, 7.4), shadow_stone)
-            _add_box("Arcade upper cornice", Vector3(x - side * 0.9, 7.55, z), Vector3(1.4, 0.22, 7.8), gold)
 
     # Four landmark minarets with balconies and warm stone caps.
     for sx in [-1.0, 1.0]:
@@ -458,13 +450,13 @@ func _build_haram_architecture() -> void:
         dome_mesh.height = 1.5
         dome.mesh = dome_mesh
         dome.scale = Vector3(2.2, 1.5, 2.2)
-        dome.position = Vector3(x, 8.4, -39.0)
+        dome.position = Vector3(x, 14.4, -39.0)
         var dome_mat := StandardMaterial3D.new()
         dome_mat.albedo_color = Color(0.66, 0.68, 0.64)
         dome_mat.roughness = 0.72
         dome.material_override = dome_mat
         add_child(dome)
-        _add_cylinder("Dome gold finial", Vector3(x, 9.8, -39.0), 0.09, 0.65, gold)
+        _add_cylinder("Dome gold finial", Vector3(x, 15.8, -39.0), 0.09, 0.65, gold)
 
     # Coloured guide strips make the large learning areas easier to read.
     for j in range(7):
@@ -645,9 +637,9 @@ func _add_location_sign(caption: String, pos: Vector3) -> void:
 func _add_tent(pos: Vector3) -> void:
     _add_box("Mina tent interior", pos + Vector3(0, 1.05, 0), Vector3(6.2, 2.1, 5.8), Color(0.57, 0.57, 0.50))
     var roof_left := _add_box("Mina tent fabric roof", pos + Vector3(-1.55, 2.72, 0), Vector3(3.7, 0.20, 6.2), Color(0.88, 0.86, 0.78))
-    roof_left.rotation.z = -0.48
+    roof_left.rotation.z = 0.48
     var roof_right := _add_box("Mina tent fabric roof", pos + Vector3(1.55, 2.72, 0), Vector3(3.7, 0.20, 6.2), Color(0.82, 0.84, 0.77))
-    roof_right.rotation.z = 0.48
+    roof_right.rotation.z = -0.48
     _add_box("Mina tent entrance", pos + Vector3(0, 1.0, 2.94), Vector3(2.35, 1.95, 0.10), Color(0.18, 0.32, 0.23))
     _add_box("Mina tent sign strip", pos + Vector3(0, 2.12, 3.02), Vector3(2.2, 0.18, 0.12), Color(0.72, 0.55, 0.25))
     for side in [-1.0, 1.0]:
@@ -665,22 +657,22 @@ func _build_waypoint() -> void:
     beam_mesh.rings = 1
     beam_mesh.top_radius = 0.10
     beam_mesh.bottom_radius = 0.24
-    beam_mesh.height = 4.8
+    beam_mesh.height = 2.4
     beam.mesh = beam_mesh
     var beam_mat := StandardMaterial3D.new()
     beam_mat.albedo_color = Color(0.95, 0.68, 0.20, 0.30)
     beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     beam.material_override = beam_mat
-    beam.position.y = 2.4
+    beam.position.y = 1.2
     waypoint_node.add_child(beam)
 
     var beacon := MeshInstance3D.new()
     var beacon_mesh := SphereMesh.new()
     beacon_mesh.radial_segments = 16
     beacon_mesh.rings = 8
-    beacon_mesh.radius = 0.42
-    beacon_mesh.height = 0.84
+    beacon_mesh.radius = 0.18
+    beacon_mesh.height = 0.36
     beacon.mesh = beacon_mesh
     var beacon_mat := StandardMaterial3D.new()
     beacon_mat.albedo_color = Color(1.0, 0.76, 0.28)
@@ -688,7 +680,7 @@ func _build_waypoint() -> void:
     beacon_mat.emission = Color(1.0, 0.55, 0.12)
     beacon_mat.emission_energy_multiplier = 1.4
     beacon.material_override = beacon_mat
-    beacon.position.y = 5.0
+    beacon.position.y = 2.4
     waypoint_node.add_child(beacon)
 
     waypoint_light = OmniLight3D.new()
@@ -704,7 +696,7 @@ func _build_waypoint() -> void:
     waypoint_label.outline_size = 10
     waypoint_label.modulate = Color(1.0, 0.88, 0.58)
     waypoint_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    waypoint_label.position.y = 5.9
+    waypoint_label.position.y = 3.0
     waypoint_node.add_child(waypoint_label)
 
 func _stage_spawn_position() -> Vector3:
@@ -738,7 +730,7 @@ func _move_to_stage_location() -> void:
     player.camera_yaw = -PI / 2.0 if practice_mode == "sai" else 0.0
     if player.camera != null:
         player.camera.global_position = player.global_position + player._camera_offset()
-        player.camera.look_at(player.global_position + Vector3(0, 1.15, 0), Vector3.UP)
+        player.camera.look_at(player.global_position + Vector3(0, 2.42, 0), Vector3.UP)
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
@@ -820,7 +812,7 @@ func _build_interface() -> void:
     panel.add_child(content)
 
     var heading := Label.new()
-    heading.text = "HADSCH-SIMULATOR"
+    heading.text = "TAMATTU · LERNREISE"
     heading.add_theme_font_size_override("font_size",22)
     heading.add_theme_color_override("font_color", Color(0.92, 0.72, 0.34))
     content.add_child(heading)
@@ -897,14 +889,19 @@ func _build_interface() -> void:
     prev.pressed.connect(_previous_stage)
     nav.add_child(prev)
     var next := Button.new()
-    next.text = "Nächster Schritt  →"
+    next.text = "Ort wechseln  →"
     _style_ui_button(next, true)
     next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     next.pressed.connect(_next_stage)
     nav.add_child(next)
 
+    var shadows := CheckButton.new()
+    shadows.text = "Sonnenschatten"
+    shadows.button_pressed = true
+    shadows.toggled.connect(func(on: bool): $Sun.shadow_enabled = on)
+    content.add_child(shadows)
     var hint := Label.new()
-    hint.text = "Links ziehen zum Laufen · Rechts wischen zum Drehen" if mobile_mode else "Laufen: WASD / Pfeiltasten. Rechts ziehen zum Drehen · Mausrad zum Zoomen."
+    hint.text = "Links ziehen zum Laufen · Rechts wischen zum Drehen" if mobile_mode else "F: Handeln · WASD: Laufen. Rechts ziehen zum Drehen · Mausrad zum Zoomen."
     hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     hint.add_theme_font_size_override("font_size",12)
     content.add_child(hint)
@@ -936,6 +933,7 @@ func _toggle_interface() -> void:
     if interface_panel == null:
         return
     _release_controls()
+    player.follow_ring = false
     interface_panel.visible = not interface_panel.visible
     stick.visible = not interface_panel.visible
     _layout_mobile_interface()
@@ -1034,7 +1032,7 @@ func _move_stick(point: Vector2) -> void:
     stick.queue_redraw()
 
 func _input(event: InputEvent) -> void:
-    if not mobile_mode or stick == null or interface_panel.visible:
+    if journey.sheet.visible or not mobile_mode or stick == null or interface_panel.visible:
         return
     if event is InputEventScreenTouch:
         if not event.pressed or event.canceled:
@@ -1062,7 +1060,7 @@ func _input(event: InputEvent) -> void:
     get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-    if not mobile_mode or interface_panel.visible or look_finger != -1:
+    if journey.sheet.visible or not mobile_mode or interface_panel.visible or look_finger != -1:
         return
     if event is InputEventScreenTouch and event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.45:
         for button in camera_buttons + [quick_throw]:
@@ -1072,31 +1070,7 @@ func _unhandled_input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
 
 func _update_guidance() -> void:
-    var throwing := stage_index in [5, 6]
-    var courtyard := stage_index in [1, 7]
-    waypoint_node.visible = true
-    var message: String = stages[stage_index]["title"] + "   ·   Infos öffnen für den nächsten Schritt"
-    if courtyard and practice_mode == "sai":
-        waypoint_node.visible = sai_legs < 7
-        waypoint_node.position.x = sai_target_x
-        waypoint_node.position.z = 34.0
-        waypoint_label.text = "AS-SAFA" if sai_target_x < 0 else "AL-MARWA"
-        message = sai_label.text
-    elif courtyard:
-        waypoint_node.visible = false
-        message = tawaf_label.text
-        if tawaf_laps < 7 and tawaf_tracking_ready:
-            message += "   ·   Kaaba links halten"
-    elif throwing:
-        waypoint_node.visible = not jamarat_throw_button.disabled or jamarat_target_index < (1 if stage_index == 5 else 3)
-        waypoint_label.text = "WURFPOSITION"
-        message = jamarat_label.text
-    else:
-        waypoint_label.text = "DEIN LERNORT"
-    if mobile_mode:
-        if status.text != message:
-            status.text = message
-        quick_throw.visible = throwing and jamarat_near_target and not interface_panel.visible
+    journey.update()
 
 func _update_tawaf_tracker() -> void:
     if tawaf_label == null or practice_mode != "tawaf":
@@ -1186,6 +1160,8 @@ func _set_practice_mode(mode: String) -> void:
     _move_to_stage_location()
     if mobile_mode and interface_panel.visible:
         _toggle_interface()
+    if not journey.changing:
+        journey.select(9 if mode == "sai" else 6)
 
 func _reset_sai_tracker() -> void:
     sai_legs = 0
@@ -1268,7 +1244,7 @@ func _update_jamarat_tracker() -> void:
         jamarat_label.text = "Ziel: %s · %d/7. Nähere dich der markierten Säule." % [target_name, jamarat_throws]
 
 func _perform_jamarat_throw() -> void:
-    if not jamarat_near_target or (stage_index != 5 and stage_index != 6):
+    if journey.step == 14 or not jamarat_near_target or (stage_index != 5 and stage_index != 6):
         return
     jamarat_throws += 1
     if jamarat_throws >= 7:
@@ -1306,6 +1282,8 @@ func _update_stage() -> void:
     _move_to_stage_location()
     if mobile_mode and interface_panel.visible:
         _toggle_interface()
+    if not journey.changing:
+        journey.select(journey.FIRST[stage_index])
 
 func _next_stage() -> void:
     if stage_index == stages.size() - 1:
