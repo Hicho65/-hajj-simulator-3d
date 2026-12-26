@@ -8,6 +8,8 @@ var stage_title: Label
 var stage_body: Label
 var progress_label: Label
 var place_label: Label
+var pilgrim_nodes: Array[MeshInstance3D] = []
+var pilgrim_angles: Array[float] = []
 
 var stages := [
     {"title":"1 · Ihram und Niyya","place":"Am Miqat – vor dem Eintritt nach Mekka","body":"Bereite dich vor dem Miqat vor, fasse die Absicht (Niyya) für deine Hadsch-Form und tritt in den Ihram ein. Beachte die Ihram-Regeln. Einzelheiten unterscheiden sich je nach Hadsch-Form."},
@@ -25,6 +27,13 @@ func _ready() -> void:
     _build_player()
     _build_interface()
     _update_stage()
+
+func _process(delta: float) -> void:
+    for i in range(pilgrim_nodes.size()):
+        pilgrim_angles[i] += delta * (0.12 if i % 2 == 0 else -0.10)
+        var radius := 10.5 + float(i % 3) * 1.1
+        var angle: float = pilgrim_angles[i]
+        pilgrim_nodes[i].position = Vector3(cos(angle) * radius, 0.78, sin(angle) * radius)
 
 func _build_world() -> void:
     var world_env := WorldEnvironment.new()
@@ -45,6 +54,16 @@ func _build_world() -> void:
     add_child(sun)
 
     _add_box("Courtyard", Vector3(0,-0.3,0), Vector3(90,0.5,90), Color(0.83,0.82,0.77))
+    # Unsichtbarer physischer Boden: verhindert, dass die Spielfigur durch den Hof fällt.
+    var ground_body := StaticBody3D.new()
+    ground_body.name = "CourtyardCollision"
+    ground_body.position = Vector3(0, -0.3, 0)
+    var ground_collision := CollisionShape3D.new()
+    var ground_shape := BoxShape3D.new()
+    ground_shape.size = Vector3(90, 0.5, 90)
+    ground_collision.shape = ground_shape
+    ground_body.add_child(ground_collision)
+    add_child(ground_body)
     _add_box("Kaaba", Vector3(0,3.2,0), Vector3(7.5,6.4,7.5), Color(0.055,0.055,0.06))
     _add_box("Kaaba gold band", Vector3(0,5.35,0), Vector3(7.58,0.34,7.58), Color(0.78,0.57,0.16))
     _add_box("Kaaba door", Vector3(0,1.9,3.79), Vector3(1.15,2.25,0.08), Color(0.72,0.52,0.15))
@@ -76,6 +95,8 @@ func _build_world() -> void:
         pilgrim.material_override = mat
         pilgrim.position = Vector3(cos(angle)*radius,0.78,sin(angle)*radius)
         add_child(pilgrim)
+        pilgrim_nodes.append(pilgrim)
+        pilgrim_angles.append(angle)
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
