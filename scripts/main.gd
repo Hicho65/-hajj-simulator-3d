@@ -49,7 +49,7 @@ var stages := [
 ]
 
 func _ready() -> void:
-    mobile_mode = OS.has_feature("mobile")
+    mobile_mode = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
     if mobile_mode:
         crowd_update_interval = 1.0 / 24.0
     _build_world()
@@ -650,7 +650,7 @@ func _build_interface() -> void:
     nav.add_child(next)
 
     var hint := Label.new()
-    hint.text = "Laufen: WASD / Pfeiltasten oder Touch-Steuerung unten rechts."
+    hint.text = "Touch: Richtungstasten unten rechts · Kamera durch Wischen drehen · Zoom links." if mobile_mode else "Laufen: WASD / Pfeiltasten. Kamera-Zoom: Mausrad oder Q/E."
     hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     hint.add_theme_font_size_override("font_size",12)
     content.add_child(hint)
@@ -668,7 +668,7 @@ func _build_interface() -> void:
 func _layout_mobile_interface() -> void:
     var viewport_size := get_viewport().get_visible_rect().size
     var compact := viewport_size.x < 1000.0
-    var control_size := 72.0 if compact else 88.0
+    var control_size := 82.0 if compact else 92.0
     var gap := 10.0 if compact else 14.0
     var left := 18.0
     var bottom := -18.0
@@ -729,10 +729,11 @@ func _style_ui_button(button: Button, highlighted: bool) -> void:
 func _make_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
     button.text = caption
-    button.custom_minimum_size = Vector2(88,88)
+    button.custom_minimum_size = Vector2(92,92)
     button.position = offset
     button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-    button.add_theme_font_size_override("font_size",26)
+    button.add_theme_font_size_override("font_size",30)
+    button.focus_mode = Control.FOCUS_NONE
     _style_ui_button(button, false)
     button.button_down.connect(func(): Input.action_press(action))
     button.button_up.connect(func(): Input.action_release(action))
