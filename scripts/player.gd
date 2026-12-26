@@ -12,6 +12,8 @@ var robe_node: MeshInstance3D
 var head_node: MeshInstance3D
 var arm_nodes: Array[MeshInstance3D] = []
 var walk_clock := 0.0
+var camera_yaw: float = 0.0
+@export var touch_camera_sensitivity: float = 0.006
 
 func _ready() -> void:
     var robe_material := StandardMaterial3D.new()
@@ -93,7 +95,7 @@ func _ready() -> void:
     add_child(collision)
 
     camera = Camera3D.new()
-    camera.position = Vector3(0, camera_height, camera_distance)
+    camera.position = _camera_offset()
     camera.fov = 68.0
     camera.current = true
     camera.near = 0.08
@@ -133,17 +135,22 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
     if camera:
-        var target_camera_position := global_position + Vector3(0, camera_height, camera_distance)
+        var target_camera_position := global_position + _camera_offset()
         var follow_weight := 1.0 - exp(-camera_smoothing * delta)
         camera.global_position = camera.global_position.lerp(target_camera_position, follow_weight)
         camera.look_at(global_position + Vector3(0, 1.15, 0), Vector3.UP)
+
+func _camera_offset() -> Vector3:
+    return Vector3(sin(camera_yaw) * camera_distance, camera_height, cos(camera_yaw) * camera_distance)
 
 func zoom_camera(amount: float) -> void:
     camera_distance = clampf(camera_distance + amount, 4.5, 12.0)
     camera_height = clampf(camera_height + amount * 0.42, 2.8, 6.0)
 
 func _unhandled_input(event: InputEvent) -> void:
-    if event is InputEventMouseButton and event.pressed:
+    if event is InputEventScreenDrag:
+        camera_yaw -= event.relative.x * touch_camera_sensitivity
+    elif event is InputEventMouseButton and event.pressed:
         if event.button_index == MOUSE_BUTTON_WHEEL_UP:
             zoom_camera(-0.7)
         elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
