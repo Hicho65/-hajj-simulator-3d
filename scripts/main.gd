@@ -640,7 +640,7 @@ func _layout_mobile_interface() -> void:
         touch_buttons[0].position = Vector2(right - control_size - gap, bottom - (control_size * 2.0 + gap * 2.0))
         touch_buttons[1].position = Vector2(right - control_size - gap, bottom - control_size - gap)
         touch_buttons[2].position = Vector2(right - (control_size * 2.0 + gap * 2.0), bottom - control_size - gap)
-        touch_buttons[3].position = Vector2(right - gap, bottom - control_size - gap)
+        touch_buttons[3].position = Vector2(right - control_size, bottom - control_size - gap)
 
     for button in camera_buttons:
         button.custom_minimum_size = Vector2(58.0 if compact else 72.0, 54.0 if compact else 64.0)
