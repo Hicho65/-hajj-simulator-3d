@@ -24,6 +24,7 @@ var stages := [
 
 func _ready() -> void:
     _build_world()
+    _build_hajj_locations()
     _build_player()
     _build_interface()
     _update_stage()
@@ -106,6 +107,118 @@ func _build_world() -> void:
         add_child(pilgrim)
         pilgrim_nodes.append(pilgrim)
         pilgrim_angles.append(angle)
+
+func _build_hajj_locations() -> void:
+    # Separate, walkable learning areas. The player is moved to the matching place
+    # when the learner advances through the Hajj stages.
+    _add_location_platform("Miqat ground", Vector3(-140, -0.3, 0), Color(0.72, 0.68, 0.57))
+    _add_location_sign("MIQAT", Vector3(-140, 5.0, -18))
+    _add_box("Miqat entrance left", Vector3(-145, 2.2, -8), Vector3(1.0, 4.4, 1.0), Color(0.82, 0.78, 0.68))
+    _add_box("Miqat entrance right", Vector3(-135, 2.2, -8), Vector3(1.0, 4.4, 1.0), Color(0.82, 0.78, 0.68))
+    _add_box("Miqat entrance top", Vector3(-140, 4.4, -8), Vector3(11.0, 0.8, 1.2), Color(0.82, 0.78, 0.68))
+
+    _add_location_platform("Mina ground", Vector3(140, -0.3, 0), Color(0.76, 0.73, 0.64))
+    _add_location_sign("MINA · ZELTSTADT", Vector3(140, 7.0, -30))
+    for row in range(4):
+        for col in range(7):
+            var x := 112.0 + float(col) * 9.0
+            var z := -14.0 + float(row) * 10.0
+            _add_tent(Vector3(x, 0.0, z))
+
+    _add_location_platform("Arafat ground", Vector3(280, -0.3, 0), Color(0.78, 0.69, 0.53))
+    _add_location_sign("ARAFAT · EBENE DES WUQUF", Vector3(280, 5.0, -30))
+    var mountain := MeshInstance3D.new()
+    mountain.name = "Mount Arafat"
+    var mountain_mesh := SphereMesh.new()
+    mountain_mesh.radius = 1.0
+    mountain_mesh.height = 2.0
+    mountain.mesh = mountain_mesh
+    mountain.scale = Vector3(28, 12, 17)
+    mountain.position = Vector3(280, 8.0, -24)
+    var mountain_mat := StandardMaterial3D.new()
+    mountain_mat.albedo_color = Color(0.56, 0.46, 0.34)
+    mountain_mat.roughness = 1.0
+    mountain.material_override = mountain_mat
+    add_child(mountain)
+    _add_box("Arafat landmark platform", Vector3(280, 0.12, -24), Vector3(10, 0.24, 5), Color(0.68, 0.58, 0.43))
+
+    _add_location_platform("Muzdalifah ground", Vector3(420, -0.3, 0), Color(0.68, 0.64, 0.56))
+    _add_location_sign("MUZDALIFA · NACHTRAST", Vector3(420, 5.0, -30))
+    for i in range(36):
+        var angle := TAU * float(i) / 36.0
+        var rock := MeshInstance3D.new()
+        var rock_mesh := SphereMesh.new()
+        rock_mesh.radius = 0.45 + float(i % 3) * 0.12
+        rock_mesh.height = 0.55 + float(i % 2) * 0.2
+        rock.mesh = rock_mesh
+        rock.position = Vector3(420 + cos(angle) * (8.0 + float(i % 4) * 2.0), 0.35, sin(angle) * (8.0 + float(i % 4) * 2.0))
+        var rock_mat := StandardMaterial3D.new()
+        rock_mat.albedo_color = Color(0.43, 0.39, 0.33)
+        rock.material_override = rock_mat
+        add_child(rock)
+
+    _add_location_platform("Jamarat ground", Vector3(170, -0.3, 0), Color(0.76, 0.73, 0.64))
+    _add_location_sign("JAMARAT · STEINIGUNGSBEREICH", Vector3(170, 5.0, -24))
+    for i in range(3):
+        var pillar := _add_cylinder("Jamarat marker", Vector3(158 + float(i) * 12.0, 2.0, 0), 1.0, 4.0, Color(0.86, 0.85, 0.80))
+        pillar.scale.x = 1.35
+        pillar.scale.z = 1.35
+        _add_box("Jamarat base", Vector3(158 + float(i) * 12.0, 0.2, 0), Vector3(4.0, 0.4, 4.0), Color(0.58, 0.56, 0.51))
+
+func _add_location_platform(label: String, pos: Vector3, color: Color) -> void:
+    _add_box(label, pos, Vector3(82, 0.5, 82), color)
+    var body := StaticBody3D.new()
+    body.name = label + " collision"
+    body.position = pos
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(82, 0.5, 82)
+    collision.shape = shape
+    body.add_child(collision)
+    add_child(body)
+
+func _add_location_sign(caption: String, pos: Vector3) -> void:
+    var sign := Label3D.new()
+    sign.text = caption
+    sign.position = pos
+    sign.font_size = 56
+    sign.outline_size = 10
+    sign.modulate = Color(0.98, 0.93, 0.78)
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    add_child(sign)
+
+func _add_tent(pos: Vector3) -> void:
+    var tent_body := _add_box("Mina tent", pos + Vector3(0, 1.35, 0), Vector3(6.2, 2.7, 5.8), Color(0.91, 0.89, 0.81))
+    var roof_left := _add_box("Tent roof panel", pos + Vector3(-1.55, 2.95, 0), Vector3(3.6, 0.22, 6.2), Color(0.83, 0.81, 0.73))
+    roof_left.rotation.z = -0.48
+    var roof_right := _add_box("Tent roof panel", pos + Vector3(1.55, 2.95, 0), Vector3(3.6, 0.22, 6.2), Color(0.83, 0.81, 0.73))
+    roof_right.rotation.z = 0.48
+    tent_body.position.y = pos.y + 1.25
+
+func _stage_spawn_position() -> Vector3:
+    match stage_index:
+        0:
+            return Vector3(-140, 0.1, 12)
+        1, 7:
+            return Vector3(0, 0.1, 15)
+        2, 5:
+            return Vector3(140, 0.1, 25)
+        3:
+            return Vector3(280, 0.1, 12)
+        4:
+            return Vector3(420, 0.1, 12)
+        6:
+            return Vector3(170, 0.1, 16)
+    return Vector3(0, 0.1, 15)
+
+func _move_to_stage_location() -> void:
+    if player == null:
+        return
+    player.global_position = _stage_spawn_position()
+    player.velocity = Vector3.ZERO
+    if player.camera != null:
+        player.camera.global_position = player.global_position + Vector3(0, 5.4, 9.2)
+        player.camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
@@ -219,6 +332,7 @@ func _update_stage() -> void:
     stage_title.text = item["title"]
     place_label.text = "Ort: " + item["place"]
     stage_body.text = item["body"]
+    _move_to_stage_location()
 
 func _next_stage() -> void:
     stage_index = mini(stage_index+1,stages.size()-1)
