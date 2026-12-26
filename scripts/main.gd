@@ -10,6 +10,9 @@ var progress_label: Label
 var place_label: Label
 var pilgrim_nodes: Array[MeshInstance3D] = []
 var pilgrim_angles: Array[float] = []
+var waypoint_node: Node3D
+var waypoint_light: OmniLight3D
+var waypoint_label: Label3D
 
 var stages := [
     {"title":"1 · Ihram und Niyya","place":"Am Miqat – vor dem Eintritt nach Mekka","body":"Bereite dich vor dem Miqat vor, fasse die Absicht (Niyya) für deine Hadsch-Form und tritt in den Ihram ein. Beachte die Ihram-Regeln. Einzelheiten unterscheiden sich je nach Hadsch-Form."},
@@ -25,11 +28,15 @@ var stages := [
 func _ready() -> void:
     _build_world()
     _build_hajj_locations()
+    _build_waypoint()
     _build_player()
     _build_interface()
     _update_stage()
 
 func _process(delta: float) -> void:
+    if waypoint_node != null:
+        waypoint_node.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.002) * 0.16
+        waypoint_light.light_energy = 1.8 + sin(Time.get_ticks_msec() * 0.003) * 0.45
     for i in range(pilgrim_nodes.size()):
         pilgrim_angles[i] += delta * (0.12 if i % 2 == 0 else -0.10)
         var radius := 10.5 + float(i % 4) * 1.15
@@ -76,6 +83,13 @@ func _build_world() -> void:
     _add_box("Kaaba gold band", Vector3(0,5.35,0), Vector3(7.58,0.34,7.58), Color(0.78,0.57,0.16))
     _add_box("Kaaba upper gold trim", Vector3(0,6.25,0), Vector3(7.56,0.12,7.56), Color(0.62,0.45,0.14))
     _add_box("Kaaba door", Vector3(0,1.9,3.79), Vector3(1.15,2.25,0.08), Color(0.72,0.52,0.15))
+    _add_box("Kaaba door frame left", Vector3(-0.68,1.92,3.86), Vector3(0.13,2.55,0.12), Color(0.78,0.59,0.22))
+    _add_box("Kaaba door frame right", Vector3(0.68,1.92,3.86), Vector3(0.13,2.55,0.12), Color(0.78,0.59,0.22))
+    _add_box("Kaaba door frame top", Vector3(0,3.22,3.86), Vector3(1.48,0.14,0.12), Color(0.78,0.59,0.22))
+    _add_box("Kaaba door ornament", Vector3(0,2.52,3.85), Vector3(0.52,0.62,0.035), Color(0.88,0.70,0.31))
+    for sx in [-1.0, 1.0]:
+        for sz in [-1.0, 1.0]:
+            _add_box("Kaaba gold corner detail", Vector3(sx * 3.77,3.2,sz * 3.77), Vector3(0.09,6.0,0.09), Color(0.63,0.46,0.16))
 
     for i in range(24):
         var angle := TAU * float(i) / 24.0
@@ -355,6 +369,56 @@ func _add_tent(pos: Vector3) -> void:
     for side in [-1.0, 1.0]:
         _add_cylinder("Mina tent support", pos + Vector3(side * 2.75, 1.2, -2.4), 0.07, 2.4, Color(0.55, 0.51, 0.43))
 
+
+func _build_waypoint() -> void:
+    waypoint_node = Node3D.new()
+    waypoint_node.name = "StageWaypoint"
+    add_child(waypoint_node)
+
+    var beam := MeshInstance3D.new()
+    var beam_mesh := CylinderMesh.new()
+    beam_mesh.top_radius = 0.10
+    beam_mesh.bottom_radius = 0.24
+    beam_mesh.height = 4.8
+    beam.mesh = beam_mesh
+    var beam_mat := StandardMaterial3D.new()
+    beam_mat.albedo_color = Color(0.95, 0.68, 0.20, 0.30)
+    beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    beam.material_override = beam_mat
+    beam.position.y = 2.4
+    waypoint_node.add_child(beam)
+
+    var beacon := MeshInstance3D.new()
+    var beacon_mesh := SphereMesh.new()
+    beacon_mesh.radius = 0.42
+    beacon_mesh.height = 0.84
+    beacon.mesh = beacon_mesh
+    var beacon_mat := StandardMaterial3D.new()
+    beacon_mat.albedo_color = Color(1.0, 0.76, 0.28)
+    beacon_mat.emission_enabled = true
+    beacon_mat.emission = Color(1.0, 0.55, 0.12)
+    beacon_mat.emission_energy_multiplier = 1.4
+    beacon.material_override = beacon_mat
+    beacon.position.y = 5.0
+    waypoint_node.add_child(beacon)
+
+    waypoint_light = OmniLight3D.new()
+    waypoint_light.light_color = Color(1.0, 0.72, 0.32)
+    waypoint_light.light_energy = 1.8
+    waypoint_light.omni_range = 9.0
+    waypoint_light.position.y = 4.5
+    waypoint_node.add_child(waypoint_light)
+
+    waypoint_label = Label3D.new()
+    waypoint_label.text = "DEIN LERNORT"
+    waypoint_label.font_size = 48
+    waypoint_label.outline_size = 10
+    waypoint_label.modulate = Color(1.0, 0.88, 0.58)
+    waypoint_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    waypoint_label.position.y = 5.9
+    waypoint_node.add_child(waypoint_label)
+
 func _stage_spawn_position() -> Vector3:
     match stage_index:
         0:
@@ -375,6 +439,8 @@ func _move_to_stage_location() -> void:
     if player == null:
         return
     player.global_position = _stage_spawn_position()
+    if waypoint_node != null:
+        waypoint_node.position = _stage_spawn_position() + Vector3(0, 0, -8)
     player.velocity = Vector3.ZERO
     if player.camera != null:
         player.camera.global_position = player.global_position + Vector3(0, 5.4, 9.2)
