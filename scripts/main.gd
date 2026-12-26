@@ -13,6 +13,11 @@ var pilgrim_angles: Array[float] = []
 var waypoint_node: Node3D
 var waypoint_light: OmniLight3D
 var waypoint_label: Label3D
+var tawaf_label: Label
+var tawaf_laps := 0
+var tawaf_angle_progress := 0.0
+var last_tawaf_angle := 0.0
+var tawaf_tracking_ready := false
 
 var stages := [
     {"title":"1 · Ihram und Niyya","place":"Am Miqat – vor dem Eintritt nach Mekka","body":"Bereite dich vor dem Miqat vor, fasse die Absicht (Niyya) für deine Hadsch-Form und tritt in den Ihram ein. Beachte die Ihram-Regeln. Einzelheiten unterscheiden sich je nach Hadsch-Form."},
@@ -37,6 +42,7 @@ func _process(delta: float) -> void:
     if waypoint_node != null:
         waypoint_node.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.002) * 0.16
         waypoint_light.light_energy = 1.8 + sin(Time.get_ticks_msec() * 0.003) * 0.45
+    _update_tawaf_tracker()
     for i in range(pilgrim_nodes.size()):
         pilgrim_angles[i] += delta * (0.12 if i % 2 == 0 else -0.10)
         var radius := 10.5 + float(i % 4) * 1.15
@@ -538,6 +544,13 @@ func _build_interface() -> void:
     stage_body.custom_minimum_size = Vector2(350,105)
     content.add_child(stage_body)
 
+    tawaf_label = Label.new()
+    tawaf_label.add_theme_font_size_override("font_size", 14)
+    tawaf_label.add_theme_color_override("font_color", Color(0.98, 0.78, 0.36))
+    tawaf_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    tawaf_label.visible = false
+    content.add_child(tawaf_label)
+
     var nav := HBoxContainer.new()
     content.add_child(nav)
     var prev := Button.new()
@@ -591,12 +604,65 @@ func _make_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, ac
     button.button_up.connect(func(): Input.action_release(action))
     layer.add_child(button)
 
+
+func _update_tawaf_tracker() -> void:
+    if tawaf_label == null:
+        return
+    if stage_index != 1 and stage_index != 7:
+        tawaf_label.visible = false
+        tawaf_tracking_ready = false
+        return
+
+    tawaf_label.visible = true
+    if player == null:
+        return
+
+    var offset := player.global_position - Vector3.ZERO
+    var radius := Vector2(offset.x, offset.z).length()
+    if radius < 5.5 or radius > 24.0:
+        tawaf_label.text = "TAWAF-ÜBUNG: Bleib in einem gleichmäßigen Abstand zur Kaaba."
+        tawaf_tracking_ready = false
+        return
+
+    var current_angle := atan2(offset.z, offset.x)
+    if not tawaf_tracking_ready:
+        last_tawaf_angle = current_angle
+        tawaf_tracking_ready = true
+        tawaf_label.text = "TAWAF-ÜBUNG: %d von 7 Rundgängen" % tawaf_laps
+        return
+
+    var angle_delta := wrapf(current_angle - last_tawaf_angle, -PI, PI)
+    last_tawaf_angle = current_angle
+
+    # In dieser Übung wird die gegen den Uhrzeigersinn verlaufende Richtung
+    # gezählt. Kleine Positionsschwankungen werden ignoriert.
+    if angle_delta > 0.002 and angle_delta < 0.35:
+        tawaf_angle_progress += angle_delta
+        if tawaf_angle_progress >= TAU:
+            tawaf_angle_progress -= TAU
+            tawaf_laps = mini(tawaf_laps + 1, 7)
+
+    if tawaf_laps >= 7:
+        tawaf_label.text = "ÜBUNG ABGESCHLOSSEN: 7 von 7 Rundgängen"
+    else:
+        var percent := int((tawaf_angle_progress / TAU) * 100.0)
+        tawaf_label.text = "TAWAF-ÜBUNG: %d/7 Rundgänge · nächste Runde %d%%" % [tawaf_laps, percent]
+
+func _reset_tawaf_tracker() -> void:
+    tawaf_laps = 0
+    tawaf_angle_progress = 0.0
+    tawaf_tracking_ready = false
+    if tawaf_label != null:
+        tawaf_label.text = "TAWAF-ÜBUNG: 0 von 7 Rundgängen"
+
 func _update_stage() -> void:
     var item: Dictionary = stages[stage_index]
     progress_label.text = "ABSCHNITT %d VON %d" % [stage_index+1,stages.size()]
     stage_title.text = item["title"]
     place_label.text = "Ort: " + item["place"]
     stage_body.text = item["body"]
+    _reset_tawaf_tracker()
+    tawaf_label.visible = (stage_index == 1 or stage_index == 7)
     _move_to_stage_location()
 
 func _next_stage() -> void:
