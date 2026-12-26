@@ -1,52 +1,55 @@
-# Hajj Simulator – Godot 4
+# Hajj Simulator · Godot 4
 
-Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befindet sich in aktiver Entwicklung.
+Eine deutschsprachige 3D-Lernreise mit 20 Schritten an acht Stationen. Das Beispiel folgt einer vereinfachten Tamattu-Reise. Du startest am Miqat mit einer Reisetasche. Bestätige die Vorbereitung über **Jetzt handeln**, gehe zum Kleiderregal und bestätige **Kleidung anlegen**. Die Spielfigur trägt danach die weißen Tücher.
 
-## Aktueller Stand
-- Third-Person-Figur mit flüssigerer Kameranachführung, einstellbarem Zoom und größenangepasster Touch-Steuerung.
-- Für Handy-Querformat vorbereitet: HUD und Touch-Steuerung passen ihre Größe und Position an die Bildschirmbreite an; Android-Orientierung ist auf Landscape gesetzt (Querformat).
-- Mobile Performance-Variante: weniger gleichzeitig dargestellte Pilger, gedrosselte Crowd-Animation und deaktivierte Schatten der Crowd; dynamische Sonnenschatten werden auf Mobilgeräten abgeschaltet.
-- Vereinfachter Haram-Innenhof mit Kaaba, Arkaden, Kuppeln, Minaretten, Marmordetails und Palmen.
-- Überarbeitete Pilgermenge mit unterschiedlichen Gewand- und Hauttönen, variierenden Kopfbedeckungen, Armen und Schulterdetails.
-- Die Pilger bewegen sich in mehreren Umlaufbahnen mit leicht versetzten Geschwindigkeiten, dezentem Auf-und-ab-Schritt, gegengleichem Armschwung und leichter Körperbewegung; die mobile Variante bleibt auf eine kleinere Menge optimiert.
-- Separate Lernbereiche für Miqat, Mina, Arafat, Muzdalifa und Jamarat.
-- Mina-Zeltlager, Schattenbereiche in Arafat, Rastplätze in Muzdalifa und ein visualisierter Zugang zu den Jamarat.
-- Acht Hadsch-Abschnitte mit erklärenden Texten und Ortswechseln.
-- Beweglicher, beleuchteter Wegpunkt für den aktuellen Lernort.
-- Erste Tawaf-Übungsmechanik mit Rundenzähler bis sieben vollständige Umkreisungen (noch ein Prototyp, kein religiöser Nachweis).
-- Sa'i-Übungsmechanik mit markierter Strecke zwischen As-Safa und Al-Marwa und Zähler für sieben Wegstrecken (Prototyp).
-- Jamarat-Lernübung: Am Eid-Abschnitt wird Jamrat al-Aqaba separat geübt; im Taschriq-Abschnitt folgt eine vereinfachte Übungssequenz an den drei markierten Säulen mit je sieben simulierten Würfen. Näheprüfung und Touch-Schaltfläche sind eingebaut; dies ist keine religiöse Anleitung oder Bestätigung einer gültigen Handlung.
-- Zusätzliche goldene Details am Kaaba-Türbereich und an den Ecken.
-- Verfeinerte Kiswah-Optik mit wiederholten geometrischen Goldornamenten (ohne erfundene religiöse Schrift) und dezente kreisförmige Marmoreinlagen im Hof.
+![Vier Figuren aus der Lernreise](docs/models/pilger.jpg)
 
-## Starten
-1. Godot 4.3 oder neuer öffnen.
-2. **Import** wählen und den Projektordner auswählen (darin liegt `project.godot`).
-3. Projekt öffnen und mit **F6/F5** starten.
+Die Bilder hier sind Blender-Ansichten der Spielmodelle mit eigener Beleuchtung. Im Spiel kommen die Godot-Materialien, der Wegweiser und die Bedienelemente hinzu.
 
-## Steuerung
-- Windows: WASD oder Pfeiltasten.
-- Touch: große Richtungstasten unten rechts gedrückt halten; die Bewegung folgt der gedrehten Kamera. Kamera durch horizontales Wischen im freien Spielbereich drehen; Zoom über −/+ unten links. Das Informationsfenster lässt sich über „Infos“ ein- und ausblenden. Das Spiel startet im Querformat.
-- Windows: Mausrad oder Q/E zum Heraus- und Heranzoomen.
-- Die Schaltflächen **Zurück** und **Nächster Schritt** wechseln zwischen den Lernabschnitten.
+## Ausprobieren
 
-## Wichtiger Hinweis
-Dies ist weiterhin ein technischer und visueller Prototyp, noch kein fertiges Spiel. Die 3D-Modelle sind überwiegend prozedural erzeugte Platzhalter. Die Jamarat-Reihenfolge und Darstellung sind didaktisch vereinfacht und müssen vor Veröffentlichung fachlich geprüft werden. Die Hadsch-Abläufe unterscheiden sich je nach Hadsch-Form, Rechtsschule und persönlicher Situation. Religiöse Inhalte müssen vor einer Veröffentlichung anhand qualifizierter Quellen geprüft werden. Der Simulator ersetzt keine Gelehrtenberatung oder offizielle Reiseanweisungen.
+1. Entpacke die Projekt-ZIP in einen eigenen Ordner.
+2. Öffne Godot 4.3 oder neuer und importiere die Datei `project.godot`.
+3. Starte das gesamte Projekt mit **Play** oder **F5**.
 
-## Handy-Unterstützung
-Die Bedienoberfläche ist für Touch und Querformat vorbereitet. Zusätzlich erkennt das Spiel Mobilgeräte und nutzt dort eine leichtere Crowd-/Schatten-Konfiguration. Es gibt noch keinen fertigen Android-APK/AAB-Build und keine Geräteprüfung; die tatsächliche Bildrate muss auf dem Zielgerät gemessen werden. Dafür müssen in Godot Android-Exportvorlagen eingerichtet, ein Exportprofil erstellt und das Spiel auf mehreren Bildschirmgrößen getestet werden.
+| Aktion | Touch im Querformat | PC |
+|---|---|---|
+| Gehen | Joystick links ziehen | WASD oder Pfeiltasten |
+| Umschauen | Im freien Bereich rechts wischen | Rechte Maustaste halten und ziehen |
+| Zoom | Plus und Minus rechts | Mausrad oder Q und E |
+| Handeln | Goldene Taste unten rechts | Anklicken oder F |
+| Lernkarte schließen | Zurück | Zurück oder Esc |
 
-## Entwicklungsstand / technische Grenzen
-Die Änderungen werden im Repository bereitgestellt. Ein tatsächlicher Starttest in einer lokalen Godot-Installation und ein Android-Build sind in dieser Entwicklungsumgebung nicht möglich und müssen anschließend auf einem Gerät geprüft werden.
+**Zum Ziel drehen** richtet die Kamera aus. In Reichweite öffnet **Jetzt handeln** eine Karte. Erst die Bestätigung zählt den Lernschritt. Beim Tawaf lässt sich die Laufhilfe einschalten. Eine eigene Richtungsbewegung beendet die Hilfe. Beim Sa’i zählt jede Strecke von einem Ende zum anderen. In Muzdalifa sammelst du sieben Steine. An den Jamarat wartest du nach jedem Wurf, bis der Stein gelandet ist.
 
+**Infos** öffnet auf dem Handy die Ortswahl und die Einstellung für Sonnenschatten. Mit **Ort wechseln** kannst du Abschnitte überspringen. Das setzt die laufende Übung zurück. Der Fortschritt gilt für die aktuelle Sitzung.
 
-### Spielfigur – Beine und Gangbild
-- Sichtbare Unterschenkel und Sandalen ergänzen die Ihram-Silhouette.
-- Die Beine schwingen gegenläufig zu den Armen; im Stillstand kehren sie weich in die Ruheposition zurück.
-- Die Beinbewegung ist an denselben Bewegungstakt wie Oberkörper und Arme gekoppelt.
+## Ansichten und 3D-Modell
 
+| [Miqat](docs/models/miqat.jpg) | [Moscheehof](docs/models/hof.jpg) | [Mina](docs/models/mina.jpg) |
+|---|---|---|
+| ![Miqat](docs/models/miqat.jpg) | ![Moscheehof](docs/models/hof.jpg) | ![Mina](docs/models/mina.jpg) |
 
-### Haram-Umgebung – Licht und Arkaden
-- Warme, emissive Laternen an den äußeren Arkaden sorgen für zusätzliche visuelle Orientierung, ohne auf Mobilgeräten zahlreiche Echtzeit-Lichtquellen zu benötigen.
-- Säulen erhielten abgestufte Sockel und umlaufende Zierbänder; feine Marmoreinfassungen rahmen den Innenhof.
-- Die Pilgermenge wird nun gleichmäßig auf vier Umlaufbahnen verteilt. Desktop und Mobilgeräte nutzen jeweils passende Ringgrößen, damit die Figuren nicht in einem kleinen Winkelbereich zusammenlaufen.
+[**Pilgrim.glb**](docs/models/Pilgrim.glb) enthält die Spielfigur im Ihram mit 16 Gelenken und den vier Animationen Idle, Walk, Pickup und Throw. Die Datei lässt sich in Blender öffnen. Das Spiel erzeugt die Figuren direkt aus `scripts/pilgrim_mesh.gd` und `scripts/pilgrim.gd`. Der Ordner mit den Ansichten und dem GLB-Export ist vom Godot-Import ausgeschlossen.
+
+Die zehn Varianten umfassen zwei Outfits der Spielfigur und acht Modelle für die Menge. Figuren derselben Variante teilen sich die Geometrie. Am Hof sind bis zu 28 Figuren auf Mobilgeräten und 52 am PC aktiv. An den übrigen Orten wird ein Teil dieser Figuren wiederverwendet.
+
+## Entwicklung
+
+Im Projektordner mit einer Godot-Installation im Suchpfad ausführen. Die ersten vier Befehle testen die Steuerung, die Lernreise, die automatische Umrundung und die 3D-Modelle. Der letzte Befehl erzeugt den GLB-Export neu.
+
+```sh
+godot --headless --fixed-fps 60 -s tests/smoke.gd -- --touch
+godot --headless --fixed-fps 60 -s tests/journey.gd -- --touch
+godot --headless --fixed-fps 60 -s tests/ring.gd -- --touch
+godot --headless --fixed-fps 60 -s tests/models.gd -- --touch
+godot --headless -s tools/export_pilgrim.gd
+```
+
+Der Durchlauf der Lernreise simuliert die Positionen und betätigt die Schaltflächen. Der Rundgangstest nutzt die Bewegungsphysik. Godot 4.3 meldet im grafiklosen Modus beim Beenden Mesh-Fehler, die auch mit einer einzelnen Box reproduzierbar sind. Für den grafischen Test am PC mit Touch-Oberfläche dient `godot -- --touch`.
+
+## Grenzen des Prototyps
+
+Die Orte sind gestalterisch vereinfacht und die Distanzen verkürzt. Auch die Rituale sind vereinfacht. Hadsch-Formen, Rechtsschulen und persönliche Umstände können zu abweichenden Abläufen führen. Die Inhalte benötigen vor einer Veröffentlichung eine fachliche Prüfung. Eine Bestätigung im Spiel trifft keine Aussage über die religiöse Gültigkeit einer Handlung.
+
+Die ZIP enthält das Godot-Projekt. Eine installierbare Android-App und eine Messung der Bildrate auf einem echten Smartphone stehen noch aus.

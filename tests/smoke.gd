@@ -42,10 +42,32 @@ func run() -> void:
     finger(1, Vector2(890, 320), true)
     drag(1, Vector2(990, 320), Vector2(100, 0))
     check(game.player.camera_yaw < -0.5, "simultaneous rotation")
-    finger(1, Vector2(990, 320), false)
+    drag(1, Vector2(990, 180), Vector2(0, -140))
+    check(game.player.camera_tilt < -0.3, "look up")
+    finger(1, Vector2(990, 180), false)
     check(game.player.stick_input.y < 0, "walk after rotation")
     finger(0, center, false)
     check(game.player.stick_input == Vector2.ZERO, "released")
+    finger(0,center,true)
+    var tap: Vector2 = game.journey.action.get_global_rect().get_center()
+    finger(1,tap,true)
+    finger(1,tap+Vector2.UP*200,false)
+    check(not game.journey.sheet.visible, "release outside cancels")
+    finger(1,tap,true)
+    finger(1,tap,false)
+    check(game.journey.sheet.visible, "action with second finger")
+    check(game.player.stick_input==Vector2.ZERO, "modal stops movement")
+    tap = game.journey.cancel.get_global_rect().get_center()
+    finger(1,tap,true)
+    finger(1,tap,false)
+    finger(0,center,false)
+    check(not game.journey.sheet.visible, "cancel by touch")
+    for press in range(2):
+        tap = game.interface_toggle_button.get_global_rect().get_center()
+        finger(0,tap,true)
+        finger(0,tap,false)
+        await process_frame
+        check(game.interface_panel.visible==(press==0), "toggle details")
     for stage in range(8):
         game.stage_index = stage
         game._update_stage()
@@ -89,6 +111,8 @@ func run() -> void:
             check(game.quick_throw.visible, "throw button")
             for j in range(7):
                 game.quick_throw.pressed.emit()
+                while game.player.busy():
+                    await process_frame
         game._update_jamarat_tracker()
         game._update_guidance()
         check(not game.quick_throw.visible and game.jamarat_target_index == (1 if stage == 5 else 3), "throws completed")

@@ -52,7 +52,7 @@ func setup(world) -> void:
         mesh.radial_segments = 10
         mesh.rings = 4
         rock.mesh = mesh
-        rock.scale = Vector3(0.39,0.12,0.29)
+        rock.scale = Vector3(0.22,0.09,0.17)
         rock.position = Vector3(pos.x,0.08,pos.y)
         var stone := StandardMaterial3D.new()
         stone.albedo_color = Color("695649")
@@ -131,6 +131,7 @@ func button(node: Button, primary: bool) -> void:
 func select(index: int) -> void:
     game.player.follow_ring = false
     step = index
+    game.player.avatar.set_travel_outfit(index < 2)
     collected = 0
     finished = false
     for rock in stones:
@@ -177,7 +178,7 @@ func update() -> void:
         if step == 12 and collected < 7:
             target = PEBBLES[collected]
             detail += "  ·  Steine %d/7" % collected
-        ready_here = pos.distance_to(target) <= (2.4 if step == 12 else 3.2)
+        ready_here = pos.distance_to(target) <= (1.25 if step == 12 else 3.2)
     game.waypoint_node.visible = walking
     if walking:
         game.waypoint_node.position.x = target.x
@@ -188,8 +189,10 @@ func update() -> void:
         elif step == 12 and collected < 7:
             game.waypoint_label.text = "Stein %d" % (collected+1)
     if game.mobile_mode:
+        game.quick_throw.disabled = game.player.busy()
         game.quick_throw.visible = throwing and not game.interface_panel.visible
     var menu_open: bool = game.mobile_mode and game.interface_panel.visible
+    action.disabled = game.player.busy()
     action.visible = not menu_open and not (throwing and game.mobile_mode)
     caption.visible = not menu_open
     arrow.visible = action.visible and walking and not ready_here and not throwing
@@ -210,19 +213,20 @@ func update() -> void:
 
 func interact() -> void:
     update()
-    if sheet.visible:
+    if sheet.visible or game.player.busy():
         return
     if game.player.follow_ring:
         game.player.follow_ring = false
         return
     if arrow.visible:
+        game.player.camera_tilt = 0
         game.player.camera_yaw = facing
         return
     if not ready_here and step in [13,17,18]:
         game._perform_jamarat_throw()
         return
     if step == 12 and collected < 7:
-        stones[collected].hide()
+        game.player.collect(stones[collected])
         collected += 1
         update()
         return

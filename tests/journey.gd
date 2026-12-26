@@ -10,6 +10,13 @@ func _initialize() -> void:
 func click(button: Button) -> void:
     var point := button.get_global_rect().get_center()
     for down in [true,false]:
+        if game.mobile_mode:
+            var touch := InputEventScreenTouch.new()
+            touch.position = point
+            touch.index = 0
+            touch.pressed = down
+            root.push_input(touch,true)
+            continue
         var event := InputEventMouseButton.new()
         event.position = point
         event.button_index = MOUSE_BUTTON_LEFT
@@ -53,12 +60,20 @@ func run() -> void:
                 game.player.position = Vector3(game.JAMARAT_X-12+pillar*12,0,4)
                 game._update_jamarat_tracker()
                 for j in range(7):
-                    game._perform_jamarat_throw()
+                    game._update_guidance()
+                    await process_frame
+                    click(game.quick_throw if game.mobile_mode else guide.action)
+                    while game.player.busy():
+                        await process_frame
         else:
             if i == 12:
                 for pos in guide.PEBBLES:
                     game.player.position = Vector3(pos.x,0,pos.y)
-                    guide.interact()
+                    game._update_guidance()
+                    await process_frame
+                    click(guide.action)
+                    while game.player.busy():
+                        await process_frame
             var target: Vector2 = guide.ROUTE[i][4]
             game.player.position = Vector3(target.x,0,target.y)
         guide.update()

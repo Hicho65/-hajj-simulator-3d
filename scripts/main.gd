@@ -11,8 +11,7 @@ var progress_label: Label
 var place_label: Label
 var pilgrim_nodes: Array[Node3D] = []
 var pilgrim_angles: Array[float] = []
-var pilgrim_phases: Array[float] = []
-var pilgrim_base_heights: Array[float] = []
+const Pilgrim = preload("res://scripts/pilgrim.gd")
 var waypoint_node: Node3D
 var waypoint_light: OmniLight3D
 var waypoint_label: Label3D
@@ -67,11 +66,17 @@ func _ready() -> void:
     _build_hajj_locations()
     _build_sai_area()
     preload("res://scripts/architecture.gd").new().build(self)
+    for element in get_children():
+        if element is GeometryInstance3D and element.visibility_range_end == 0:
+            element.visibility_range_end = 95.0
+    _build_lanterns()
     _build_waypoint()
     _build_player()
     _build_interface()
     add_child(journey)
     journey.setup(self)
+    if mobile_mode:
+        _enable_button_touch()
     _update_stage()
 
 func _process(delta: float) -> void:
@@ -86,30 +91,91 @@ func _process(delta: float) -> void:
     if player.global_position.y < -3.0:
         _move_to_stage_location()
     _update_guidance()
-    if stage_index != 1 and stage_index != 7:
-        return
     crowd_update_timer += delta
     if crowd_update_timer >= crowd_update_interval:
-        var crowd_delta := minf(crowd_update_timer, 0.08)
-        crowd_update_timer = 0.0
-        for i in range(pilgrim_nodes.size()):
-            var ring_index := int(i / crowd_ring_size)
-            pilgrim_angles[i] -= crowd_delta * (0.14 - ring_index * 0.008)
-            var radius := 10.0 + float(ring_index) * 1.35
+        _update_crowd(minf(crowd_update_timer,.08))
+        crowd_update_timer = 0
+
+var local_time := 0.0
+
+func _update_crowd(delta: float) -> void:
+    local_time += delta
+    var loop := stage_index in [1,7] and practice_mode != "sai"
+    var visible_count := pilgrim_nodes.size() if loop else (10 if mobile_mode else 16)
+    for i in range(visible_count):
+        var person = pilgrim_nodes[i]
+        var speed := 0.0
+        if loop:
+            var ring := int(i / crowd_ring_size)
+            var radius := 10.0+ring*1.35
+            var omega := .14-ring*.008
+            pilgrim_angles[i] -= delta*omega
             var angle: float = pilgrim_angles[i]
-            var walk_phase := Time.get_ticks_msec() * 0.006 + pilgrim_phases[i]
-            var bob := absf(sin(walk_phase)) * 0.045
-            var arm_swing := sin(walk_phase) * 0.34
-            var pilgrim := pilgrim_nodes[i]
-            pilgrim.position = Vector3(cos(angle) * radius, pilgrim_base_heights[i] + bob, sin(angle) * radius)
-            pilgrim.rotation.y = PI - angle
-            if pilgrim.get_child_count() >= 4:
-                var left_arm := pilgrim.get_child(2) as MeshInstance3D
-                var right_arm := pilgrim.get_child(3) as MeshInstance3D
-                left_arm.rotation.x = arm_swing
-                right_arm.rotation.x = -arm_swing
-                var body := pilgrim.get_child(0) as MeshInstance3D
-                body.rotation.z = sin(walk_phase * 0.5) * 0.025
+            person.position = Vector3(cos(angle)*radius,-.035,sin(angle)*radius)
+            person.rotation.y = PI-angle
+            speed = radius*omega
+        else:
+            var lane := 1 if i%2==0 else -1
+            var a := TAU*(i*.382 + local_time*.014)
+            var group := int(i/2)
+            match stage_index:
+                0:
+                    var x := -140.0 + lane*(3.25+.43*cos(a))
+                    person.position = Vector3(x,-.018,1.3+12.4*sin(a))
+                    person.rotation.y = atan2(-lane*.43*sin(a),12.4*cos(a))
+                    speed = absf(cos(a))*1.09
+                1:
+                    var x := 16.8*sin(a)
+                    person.position = Vector3(x,.047,34.0+lane*(1.3+.66*(group%3)))
+                    person.rotation.y = atan2(16.8*cos(a),.35*sin(a))
+                    speed = absf(cos(a))*1.48
+                2:
+                    var z := 1.0+18.0*sin(a)
+                    person.position = Vector3(116.5+(i%6)*9,-.035,z)
+                    person.rotation.y = atan2(.16*sin(a),cos(a))
+                    speed = absf(cos(a))*1.58
+                3:
+                    person.position = Vector3(280+lane*(4.4+5.4*(group%4)),-.04,3.8+11*int(group/4)+.48*sin(i*3.1))
+                    person.rotation.y = PI+.42*sin(i)
+                4:
+                    person.position = Vector3(404.0+(group%5)*7.0,-.04,-8.0+8*(i%2)+16*int(group/5))
+                    person.rotation.y = i*1.55
+                5,6:
+                    person.position = Vector3(JAMARAT_X+18.0*sin(a),-.04,-5.0-(i%3)*1.6)
+                    person.rotation.y = atan2(18*cos(a),sin(a))
+                    speed = absf(cos(a))*1.58
+        person.animate(delta,speed/person.scale.y)
+
+func _prepare_location() -> void:
+    var night := stage_index == 4
+    var env: Environment = $Atmosphere.environment
+    var sky := env.sky.sky_material as ProceduralSkyMaterial
+    sky.sky_top_color = Color("080f2b") if night else Color("285279")
+    sky.sky_horizon_color = Color("524465") if night else Color("dbc19f")
+    env.fog_light_color = Color("3c4666") if night else Color("e6c6a9")
+    env.ambient_light_color = Color("a3b8f5") if night else Color("d4cbbd")
+    env.ambient_light_energy = .41 if night else .54
+    $Sun.light_color = Color("a3c6ff") if night else Color("ffedcf")
+    $Sun.light_energy = .4 if night else 1.32
+    $Sun.rotation_degrees = Vector3(-32,50,0) if night else Vector3(-43,-32,0)
+    $CampLights.visible = night
+    var loop := stage_index in [1,7] and practice_mode != "sai"
+    for i in range(pilgrim_nodes.size()):
+        pilgrim_nodes[i].visible = loop or i < (10 if mobile_mode else 16)
+    _update_crowd(0)
+
+func _build_lanterns() -> void:
+    var lamps := Node3D.new()
+    lamps.name = "CampLights"
+    add_child(lamps)
+    for z in [4.0,12.0]:
+        var lamp := OmniLight3D.new()
+        lamp.position = Vector3(421,1.42,z)
+        lamp.light_color = Color("ffb454")
+        lamp.omni_range = 8.0
+        lamp.light_energy = 2.2
+        lamp.shadow_enabled = false
+        lamps.add_child(lamp)
 
 # A shared arch with a narrow ochre border, stone spandrels and a recessed soffit.
 func _arch_mesh() -> ArrayMesh:
@@ -152,6 +218,7 @@ func _arch(mesh: ArrayMesh, center: Vector3, yaw: float, half_width: float, heig
 
 func _build_world() -> void:
     var world_env := WorldEnvironment.new()
+    world_env.name = "Atmosphere"
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     env.sky = Sky.new()
@@ -193,23 +260,11 @@ func _build_world() -> void:
     ground_collision.shape = ground_shape
     ground_body.add_child(ground_collision)
     add_child(ground_body)
-    _solid(Vector3(0, 3.2, 0), Vector3(7.96, 6.4, 7.96))
+    _solid(Vector3(0, 3.75, 0), Vector3(7.98, 7.50, 7.98))
     _add_box("Kaaba base", Vector3(0,0.12,0), Vector3(7.9,0.24,7.9), Color(0.65,0.63,0.58))
-    _add_box("Kaaba", Vector3(0,3.2,0), Vector3(7.5,6.4,7.5), Color(0.055,0.055,0.06))
-    _add_box("Kaaba gold band", Vector3(0,5.35,0), Vector3(7.58,0.34,7.58), Color(0.78,0.57,0.16))
-    _add_box("Kaaba upper gold trim", Vector3(0,6.25,0), Vector3(7.56,0.12,7.56), Color(0.62,0.45,0.14))
-    _add_box("Kaaba door", Vector3(0,1.9,3.79), Vector3(1.15,2.25,0.08), Color(0.72,0.52,0.15))
-    _add_box("Kaaba door frame left", Vector3(-0.68,1.92,3.86), Vector3(0.13,2.55,0.12), Color(0.78,0.59,0.22))
-    _add_box("Kaaba door frame right", Vector3(0.68,1.92,3.86), Vector3(0.13,2.55,0.12), Color(0.78,0.59,0.22))
-    _add_box("Kaaba door frame top", Vector3(0,3.22,3.86), Vector3(1.48,0.14,0.12), Color(0.78,0.59,0.22))
-    _add_box("Kaaba door ornament", Vector3(0,2.52,3.85), Vector3(0.52,0.62,0.035), Color(0.88,0.70,0.31))
-    for sx in [-1.0, 1.0]:
-        for sz in [-1.0, 1.0]:
-            _add_box("Kaaba gold corner detail", Vector3(sx * 3.77,3.2,sz * 3.77), Vector3(0.09,6.0,0.09), Color(0.63,0.46,0.16))
-
+    _add_box("Kaaba", Vector3(0,3.75,0), Vector3(7.5,7.5,7.5), Color(0.055,0.055,0.06))
     var arch_mesh := _arch_mesh()
     _arch(arch_mesh, Vector3(-140, 2.2, -8), 0, 5, 1.8)
-    _build_kaaba_kiswah_details()
     _build_tawaf_floor_inlays()
     _build_courtyard_details()
     _build_haram_architecture()
@@ -220,7 +275,7 @@ func _build_world() -> void:
     for i in range(crowd_count):
         var ring_index := int(i / crowd_ring_size)
         var position_in_ring := i % crowd_ring_size
-        var angle := TAU * float(position_in_ring) / float(crowd_ring_size) + float(ring_index) * 0.11
+        var angle := TAU * float(position_in_ring) / float(crowd_ring_size) + float(ring_index) * 0.37 + .062 * sin(i*8.15)
         var radius := 10.0 + float(ring_index) * 1.35
         var pilgrim := _create_crowd_pilgrim(i)
         pilgrim.position = Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
@@ -228,124 +283,16 @@ func _build_world() -> void:
         add_child(pilgrim)
         pilgrim_nodes.append(pilgrim)
         pilgrim_angles.append(angle)
-        pilgrim_phases.append(float(i) * 1.73)
-        pilgrim_base_heights.append(0.0)
 
 
 func _create_crowd_pilgrim(index: int) -> Node3D:
-    var root := Node3D.new()
-    root.name = "Pilgrim_%02d" % index
-
-    var robe_colors := [
-        Color(0.94, 0.92, 0.86), Color(0.83, 0.79, 0.68),
-        Color(0.28, 0.38, 0.46), Color(0.47, 0.30, 0.22),
-        Color(0.34, 0.42, 0.31), Color(0.67, 0.56, 0.42),
-        Color(0.72, 0.73, 0.69), Color(0.20, 0.25, 0.29)
-    ]
-    var skin_colors := [
-        Color(0.34, 0.23, 0.17), Color(0.48, 0.34, 0.25),
-        Color(0.65, 0.46, 0.34), Color(0.76, 0.59, 0.43),
-        Color(0.88, 0.70, 0.54)
-    ]
-    var robe_mat := StandardMaterial3D.new()
-    robe_mat.albedo_color = robe_colors[index % robe_colors.size()]
-    robe_mat.roughness = 0.94
-    var skin_mat := StandardMaterial3D.new()
-    skin_mat.albedo_color = skin_colors[(index * 3) % skin_colors.size()]
-    skin_mat.roughness = 0.96
-
-    var body := MeshInstance3D.new()
-    var body_mesh := CapsuleMesh.new()
-    body_mesh.radial_segments = 16
-    body_mesh.rings = 8
-    body_mesh.radius = 0.25 if index % 4 == 0 else 0.29
-    body_mesh.height = 1.32 + float(index % 3) * 0.06
-    body.mesh = body_mesh
-    body.material_override = robe_mat
-    body.position.y = 0.76
-    body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    root.add_child(body)
-
-    var head := MeshInstance3D.new()
-    var head_mesh := SphereMesh.new()
-    head_mesh.radial_segments = 16
-    head_mesh.rings = 8
-    head_mesh.radius = 0.17
-    head_mesh.height = 0.34
-    head.mesh = head_mesh
-    head.material_override = skin_mat
-    head.position = Vector3(0, 1.57, 0)
-    head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    root.add_child(head)
-
-    for side in [-1.0, 1.0]:
-        var arm := MeshInstance3D.new()
-        var arm_mesh := CapsuleMesh.new()
-        arm_mesh.radial_segments = 16
-        arm_mesh.rings = 8
-        arm_mesh.radius = 0.075
-        arm_mesh.height = 0.66
-        arm.mesh = arm_mesh
-        arm.material_override = robe_mat
-        arm.position = Vector3(side * 0.32, 0.83, 0)
-        arm.rotation.z = side * -0.10
-        arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        root.add_child(arm)
-
-    # A varied cap or head covering helps distinguish silhouettes in the crowd.
-    if index % 3 != 1:
-        var cap := MeshInstance3D.new()
-        var cap_mesh := SphereMesh.new()
-        cap_mesh.radial_segments = 16
-        cap_mesh.rings = 8
-        cap_mesh.radius = 0.18
-        cap_mesh.height = 0.13
-        cap.mesh = cap_mesh
-        var cap_mat := StandardMaterial3D.new()
-        cap_mat.albedo_color = Color(0.91, 0.88, 0.78) if index % 2 == 0 else Color(0.27, 0.31, 0.29)
-        cap_mat.roughness = 0.9
-        cap.material_override = cap_mat
-        cap.position = Vector3(0, 1.72, 0)
-        cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        root.add_child(cap)
-
-    # A small shoulder drape breaks up the capsule silhouette.
-    if index % 4 == 0:
-        var drape := MeshInstance3D.new()
-        var drape_mesh := BoxMesh.new()
-        drape_mesh.size = Vector3(0.56, 0.16, 0.38)
-        drape.mesh = drape_mesh
-        drape.material_override = robe_mat
-        drape.position = Vector3(0, 1.20, 0)
-        drape.rotation.z = 0.08
-        drape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        root.add_child(drape)
-
-    return root
-
-
-func _build_kaaba_kiswah_details() -> void:
-    # Repeating gold geometric embroidery gives the Kiswah band more depth
-    # without using fabricated Quranic text or calligraphy.
-    var gold := Color(0.82, 0.64, 0.25)
-    var soft_gold := Color(0.68, 0.49, 0.18)
-    for i in range(13):
-        var x := -3.25 + float(i) * 0.54
-        var motif_front := _add_box("Kiswah geometric embroidery front", Vector3(x, 5.35, 3.805), Vector3(0.22, 0.22, 0.035), gold)
-        motif_front.rotation.z = PI / 4.0
-        var motif_back := _add_box("Kiswah geometric embroidery back", Vector3(x, 5.35, -3.805), Vector3(0.22, 0.22, 0.035), gold)
-        motif_back.rotation.z = PI / 4.0
-        var motif_right := _add_box("Kiswah geometric embroidery right", Vector3(3.805, 5.35, x), Vector3(0.035, 0.22, 0.22), gold)
-        motif_right.rotation.x = PI / 4.0
-        var motif_left := _add_box("Kiswah geometric embroidery left", Vector3(-3.805, 5.35, x), Vector3(0.035, 0.22, 0.22), gold)
-        motif_left.rotation.x = PI / 4.0
-
-    # Fine framing lines around the door and the visible textile panels.
-    for side in [-1.0, 1.0]:
-        _add_box("Kiswah door side embroidery", Vector3(side * 1.02, 2.0, 3.825), Vector3(0.055, 2.55, 0.035), soft_gold)
-    _add_box("Kiswah door upper embroidery", Vector3(0, 3.32, 3.825), Vector3(2.12, 0.055, 0.035), soft_gold)
-    _add_box("Kiswah door lower embroidery", Vector3(0, 0.68, 3.825), Vector3(2.12, 0.055, 0.035), soft_gold)
-
+    var model := Pilgrim.new()
+    model.name = "Pilgrim_%02d" % index
+    model.phase = fmod(index*1.73,TAU)
+    model.build(index%8,mobile_mode)
+    var width := .91 + .045*float((index*3)%6)
+    model.scale = Vector3(width,.91+.025*float(index%7),width)
+    return model
 
 func _build_tawaf_floor_inlays() -> void:
     # Subtle circular stone inlays add scale and a visual reference around the Kaaba.
@@ -422,23 +369,7 @@ func _add_palm(center: Vector3) -> void:
     add_child(crown)
 
 func _build_haram_architecture() -> void:
-    # A richer architectural silhouette around the courtyard.
-    var stone := Color(0.76, 0.72, 0.63)
-    var shadow_stone := Color(0.43, 0.42, 0.38)
     var gold := Color(0.67, 0.46, 0.16)
-
-    # Four landmark minarets with balconies and warm stone caps.
-    for sx in [-1.0, 1.0]:
-        for sz in [-1.0, 1.0]:
-            var base := Vector3(sx * 42.0, 0.0, sz * 42.0)
-            _add_box("Minaret square base", base + Vector3(0, 1.0, 0), Vector3(4.2, 2.0, 4.2), shadow_stone)
-            _add_cylinder("Minaret shaft lower", base + Vector3(0, 9.0, 0), 1.25, 14.0, stone)
-            _add_cylinder("Minaret balcony", base + Vector3(0, 16.2, 0), 2.0, 0.65, gold)
-            _add_cylinder("Minaret shaft upper", base + Vector3(0, 22.0, 0), 0.82, 11.0, stone)
-            _add_cylinder("Minaret crown ring", base + Vector3(0, 27.5, 0), 1.25, 0.5, gold)
-            _add_cylinder("Minaret pointed cap", base + Vector3(0, 29.0, 0), 0.72, 2.7, shadow_stone)
-            _add_cylinder("Minaret finial", base + Vector3(0, 30.8, 0), 0.12, 1.2, gold)
-
     # Low, layered domes on the outer roofline.
     for i in range(8):
         var x := -28.0 + float(i) * 8.0
@@ -513,36 +444,16 @@ func _build_hajj_locations() -> void:
         for z in [-12, 0, 12]:
             _add_palm(Vector3(x + float(side) * 2.5, 0, z))
         _add_box("Miqat gold capital", Vector3(x, 3.92, -8), Vector3(1.34, 0.22, 1.34), Color("b18c50"))
+    for x in [-145,-135]:
+        _solid(Vector3(x,2.2,-8),Vector3(1.1,4.4,1.1))
     _add_box("Miqat entrance left", Vector3(-145, 2.2, -8), Vector3(1.0, 4.4, 1.0), Color(0.82, 0.78, 0.68))
     _add_box("Miqat entrance right", Vector3(-135, 2.2, -8), Vector3(1.0, 4.4, 1.0), Color(0.82, 0.78, 0.68))
     _add_box("Miqat entrance top", Vector3(-140, 4.4, -8), Vector3(11.0, 0.8, 1.2), Color(0.82, 0.78, 0.68))
 
     _add_location_platform("Mina ground", Vector3(140, -0.3, 0), Color(0.76, 0.73, 0.64))
-    _add_location_sign("MINA · ZELTSTADT", Vector3(140, 7.0, -30))
-    for row in range(4):
-        for col in range(7):
-            var x := 112.0 + float(col) * 9.0
-            var z := -14.0 + float(row) * 10.0
-            _add_tent(Vector3(x, 0.0, z))
-
+    _add_location_sign("MINA · ZELTSTADT", Vector3(140, 6.3, 10))
     _add_location_platform("Arafat ground", Vector3(280, -0.3, 0), Color(0.78, 0.69, 0.53))
-    _add_location_sign("ARAFAT · EBENE DES WUQUF", Vector3(280, 5.0, -30))
-    var mountain := MeshInstance3D.new()
-    mountain.name = "Mount Arafat"
-    var mountain_mesh := SphereMesh.new()
-    mountain_mesh.radial_segments = 16
-    mountain_mesh.rings = 8
-    mountain_mesh.radius = 1.0
-    mountain_mesh.height = 2.0
-    mountain.mesh = mountain_mesh
-    mountain.scale = Vector3(28, 12, 17)
-    mountain.position = Vector3(280, 8.0, -24)
-    var mountain_mat := StandardMaterial3D.new()
-    mountain_mat.albedo_color = Color(0.56, 0.46, 0.34)
-    mountain_mat.roughness = 1.0
-    mountain.material_override = mountain_mat
-    add_child(mountain)
-    _add_box("Arafat landmark platform", Vector3(280, 0.12, -24), Vector3(10, 0.24, 5), Color(0.68, 0.58, 0.43))
+    _add_location_sign("ARAFAT · EBENE DES WUQUF", Vector3(280, 5.0, -5))
     _build_arafat_shade_area()
 
     _add_location_platform("Muzdalifah ground", Vector3(420, -0.3, 0), Color(0.68, 0.64, 0.56))
@@ -570,10 +481,10 @@ func _build_hajj_locations() -> void:
     for i in range(3):
         var pillar_x := JAMARAT_X - 12.0 + float(i) * 12.0
         var pillar := _add_cylinder("Jamarat marker", Vector3(pillar_x, 2.0, 0), 1.0, 4.0, Color(0.86, 0.85, 0.80))
-        _solid(Vector3(pillar_x, 2, 0), Vector3(3, 4, 3))
+        _solid(Vector3(pillar_x, 2, 0), Vector3(2.65, 4, 2.65))
+        _solid(Vector3(pillar_x, .36, 0), Vector3(4.3, .78, 4.3))
         pillar.scale.x = 1.35
         pillar.scale.z = 1.35
-        _add_box("Jamarat base", Vector3(pillar_x, 0.2, 0), Vector3(4.0, 0.4, 4.0), Color(0.58, 0.56, 0.51))
         var marker_label := Label3D.new()
         marker_label.text = jamarat_names[i]
         marker_label.font_size = 34
@@ -602,6 +513,11 @@ func _build_muzdalifah_rest_area() -> void:
             var mat_color := Color(0.43, 0.34, 0.25) if (row + col) % 2 == 0 else Color(0.61, 0.53, 0.41)
             _add_box("Muzdalifah sleeping mat", Vector3(x, 0.035, z), Vector3(2.7, 0.07, 4.2), mat_color)
             if col % 2 == 0:
+                var glass := _add_cylinder("Lantern glass",Vector3(x+2,1.32,z),.146,.46,Color("ffcc81"))
+                glass.material_override.emission_enabled = true
+                glass.material_override.emission = Color("ffb357")
+                glass.material_override.emission_energy_multiplier = 1.8
+                _add_cylinder("Lantern lid",Vector3(x+2,1.58,z),.21,.08,Color("483839"))
                 _add_cylinder("Muzdalifah lantern base", Vector3(x + 2.0, 0.55, z), 0.16, 1.1, Color(0.28, 0.25, 0.20))
 
 func _build_jamarat_walkways() -> void:
@@ -633,18 +549,6 @@ func _add_location_sign(caption: String, pos: Vector3) -> void:
     sign.modulate = Color(0.96, 0.78, 0.35)
     sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     add_child(sign)
-
-func _add_tent(pos: Vector3) -> void:
-    _add_box("Mina tent interior", pos + Vector3(0, 1.05, 0), Vector3(6.2, 2.1, 5.8), Color(0.57, 0.57, 0.50))
-    var roof_left := _add_box("Mina tent fabric roof", pos + Vector3(-1.55, 2.72, 0), Vector3(3.7, 0.20, 6.2), Color(0.88, 0.86, 0.78))
-    roof_left.rotation.z = 0.48
-    var roof_right := _add_box("Mina tent fabric roof", pos + Vector3(1.55, 2.72, 0), Vector3(3.7, 0.20, 6.2), Color(0.82, 0.84, 0.77))
-    roof_right.rotation.z = -0.48
-    _add_box("Mina tent entrance", pos + Vector3(0, 1.0, 2.94), Vector3(2.35, 1.95, 0.10), Color(0.18, 0.32, 0.23))
-    _add_box("Mina tent sign strip", pos + Vector3(0, 2.12, 3.02), Vector3(2.2, 0.18, 0.12), Color(0.72, 0.55, 0.25))
-    for side in [-1.0, 1.0]:
-        _add_cylinder("Mina tent support", pos + Vector3(side * 2.75, 1.2, -2.4), 0.07, 2.4, Color(0.55, 0.51, 0.43))
-
 
 func _build_waypoint() -> void:
     waypoint_node = Node3D.new()
@@ -720,17 +624,22 @@ func _stage_spawn_position() -> Vector3:
 func _move_to_stage_location() -> void:
     if player == null:
         return
+    _prepare_location()
+    player.reset_action()
     player.global_position = _stage_spawn_position()
     if waypoint_node != null:
         waypoint_node.position = _stage_spawn_position() + Vector3(0, 0, -8)
     player.velocity = Vector3.ZERO
+    player.avatar.position.y = .116 if practice_mode == "sai" else .024
     if stage_index == 1 and practice_mode == "sai":
         player.global_position = Vector3(-17, 0.1, 34)
         _reset_sai_tracker()
+    player.camera_tilt = 0
     player.camera_yaw = -PI / 2.0 if practice_mode == "sai" else 0.0
+    player.rotation.y = player.camera_yaw+PI
     if player.camera != null:
         player.camera.global_position = player.global_position + player._camera_offset()
-        player.camera.look_at(player.global_position + Vector3(0, 2.42, 0), Vector3.UP)
+        player.camera.look_at(player.global_position + player._focus(), Vector3.UP)
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
@@ -901,7 +810,7 @@ func _build_interface() -> void:
     shadows.toggled.connect(func(on: bool): $Sun.shadow_enabled = on)
     content.add_child(shadows)
     var hint := Label.new()
-    hint.text = "Links ziehen zum Laufen · Rechts wischen zum Drehen" if mobile_mode else "F: Handeln · WASD: Laufen. Rechts ziehen zum Drehen · Mausrad zum Zoomen."
+    hint.text = "Links ziehen zum Laufen · Rechts wischen zum Umschauen" if mobile_mode else "F: Handeln · WASD: Laufen. Rechts ziehen zum Drehen · Mausrad zum Zoomen."
     hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     hint.add_theme_font_size_override("font_size",12)
     content.add_child(hint)
@@ -1014,7 +923,57 @@ func _build_touch_hud(layer: CanvasLayer) -> void:
     for button in [quick_throw, interface_toggle_button]:
         button.add_theme_font_size_override("font_size", 20)
 
+# Older Godot versions only translate the first finger to a GUI mouse click.
+# Track each tap separately so that the thumb operating the stick can stay down.
+var touch_actions: Array[Node] = []
+var captured := {}
+var previous_emulation := false
+
+func _enable_button_touch() -> void:
+    previous_emulation = Input.emulate_mouse_from_touch
+    Input.emulate_mouse_from_touch = false
+    touch_actions = find_children("*","BaseButton",true,false)
+
+func _exit_tree() -> void:
+    if mobile_mode and not touch_actions.is_empty():
+        Input.emulate_mouse_from_touch = previous_emulation
+
+func _can_tap(button: BaseButton) -> bool:
+    if button.disabled or not button.is_visible_in_tree():
+        return false
+    if journey.sheet.visible:
+        return journey.sheet.is_ancestor_of(button)
+    if interface_panel.visible:
+        return button == interface_toggle_button or interface_panel.is_ancestor_of(button)
+    return true
+
+func _button_input(event: InputEvent) -> bool:
+    if event is InputEventScreenDrag:
+        return captured.has(event.index)
+    if not event is InputEventScreenTouch:
+        return false
+    if event.pressed and not event.canceled:
+        for button: BaseButton in touch_actions:
+            if _can_tap(button) and button.get_global_rect().has_point(event.position):
+                if not captured.values().has(button):
+                    captured[event.index] = button
+                    button.self_modulate = Color(.83,.83,.83)
+                return true
+    elif captured.has(event.index):
+        var button: BaseButton = captured[event.index]
+        captured.erase(event.index)
+        button.self_modulate = Color.WHITE
+        if not event.canceled and _can_tap(button) and button.get_global_rect().has_point(event.position):
+            if button.toggle_mode:
+                button.button_pressed = not button.button_pressed
+            button.pressed.emit()
+        return true
+    return false
+
 func _release_controls() -> void:
+    for button in captured.values():
+        button.self_modulate = Color.WHITE
+    captured.clear()
     stick_finger = -1
     look_finger = -1
     if is_instance_valid(stick) and is_instance_valid(player):
@@ -1032,6 +991,9 @@ func _move_stick(point: Vector2) -> void:
     stick.queue_redraw()
 
 func _input(event: InputEvent) -> void:
+    if mobile_mode and _button_input(event):
+        get_viewport().set_input_as_handled()
+        return
     if journey.sheet.visible or not mobile_mode or stick == null or interface_panel.visible:
         return
     if event is InputEventScreenTouch:
@@ -1052,7 +1014,7 @@ func _input(event: InputEvent) -> void:
         if event.index == stick_finger:
             _move_stick(event.position)
         elif event.index == look_finger:
-            player.camera_yaw -= event.relative.x * player.touch_camera_sensitivity
+            player.orbit_camera(event.relative)
         else:
             return
     else:
@@ -1134,8 +1096,8 @@ func _build_sai_area() -> void:
     for side in [-1.0, 1.0]:
         for x in range(-16, 17, 8):
             _add_cylinder("Sa'i arcade column", Vector3(float(x), 2.1, 34 + side * 5.2), 0.22, 4.2, Color(0.83, 0.80, 0.72))
-    _add_box("Safa marker platform", Vector3(-18, 0.16, 34), Vector3(3.2, 0.32, 8.8), Color(0.63, 0.57, 0.46))
-    _add_box("Marwa marker platform", Vector3(18, 0.16, 34), Vector3(3.2, 0.32, 8.8), Color(0.63, 0.57, 0.46))
+    _add_box("Safa marker platform", Vector3(-18, 0.013, 34), Vector3(3.2, 0.09, 8.8), Color(0.63, 0.57, 0.46))
+    _add_box("Marwa marker platform", Vector3(18, 0.013, 34), Vector3(3.2, 0.09, 8.8), Color(0.63, 0.57, 0.46))
     _add_location_sign("AS-SAFA", Vector3(-18, 4.2, 29))
     _add_location_sign("AL-MARWA", Vector3(18, 4.2, 29))
     for x in [-4.0, 4.0]:
@@ -1235,7 +1197,7 @@ func _update_jamarat_tracker() -> void:
     waypoint_node.position.x = target_x
     waypoint_node.position.z = 3.5
     if jamarat_near_target:
-        jamarat_throw_button.disabled = false
+        jamarat_throw_button.disabled = player.busy()
         jamarat_throw_button.text = "Stein werfen"
         jamarat_label.text = "%s: %d von 7 Würfen. Tippe auf „Stein werfen“." % [target_name, jamarat_throws]
     else:
@@ -1246,6 +1208,14 @@ func _update_jamarat_tracker() -> void:
 func _perform_jamarat_throw() -> void:
     if journey.step == 14 or not jamarat_near_target or (stage_index != 5 and stage_index != 6):
         return
+    if player.busy():
+        return
+    var center := Vector3(JAMARAT_X - 12 + 12*(2 if stage_index == 5 else jamarat_target_index),0,0)
+    var normal := player.global_position-center
+    normal.y = 0
+    var point := center+normal.normalized()*1.76
+    point.y = .42
+    player.throw_at(point)
     jamarat_throws += 1
     if jamarat_throws >= 7:
         jamarat_throws = 0
