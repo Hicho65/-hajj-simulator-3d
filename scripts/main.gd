@@ -247,7 +247,7 @@ func _build_haram_architecture() -> void:
     for side in [-1.0, 1.0]:
         for i in range(9):
             var z := -32.0 + float(i) * 8.0
-            var x := side * 39.0
+            var x: float = float(side) * 39.0
             _add_cylinder("Haram outer arcade column", Vector3(x, 3.2, z), 0.62, 6.4, stone)
             _add_cylinder("Column capital", Vector3(x, 6.25, z), 0.82, 0.42, gold)
             _add_box("Arcade shadow bay", Vector3(x - side * 0.9, 7.0, z), Vector3(1.0, 0.45, 7.4), shadow_stone)
