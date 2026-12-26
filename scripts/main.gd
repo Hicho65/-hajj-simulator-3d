@@ -25,6 +25,9 @@ var sai_target_x := -17.0
 var sai_tracking_started := false
 var tawaf_mode_button: Button
 var sai_mode_button: Button
+var interface_panel: PanelContainer
+var touch_buttons: Array[Button] = []
+var camera_buttons: Array[Button] = []
 
 var stages := [
     {"title":"1 · Ihram und Niyya","place":"Am Miqat – vor dem Eintritt nach Mekka","body":"Bereite dich vor dem Miqat vor, fasse die Absicht (Niyya) für deine Hadsch-Form und tritt in den Ihram ein. Beachte die Ihram-Regeln. Einzelheiten unterscheiden sich je nach Hadsch-Form."},
@@ -509,9 +512,12 @@ func _build_interface() -> void:
     layer.name = "CanvasLayer"
     add_child(layer)
 
-    var panel := PanelContainer.new()
-    panel.position = Vector2(22,20)
-    panel.custom_minimum_size = Vector2(410,0)
+    interface_panel = PanelContainer.new()
+    var panel := interface_panel
+    panel.position = Vector2(18,18)
+    var viewport_size := get_viewport().get_visible_rect().size
+    panel.custom_minimum_size = Vector2(minf(410.0, viewport_size.x * 0.42), 0)
+    panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color(0.055, 0.075, 0.085, 0.94)
     panel_style.border_color = Color(0.66, 0.48, 0.20)
@@ -552,7 +558,7 @@ func _build_interface() -> void:
     stage_body = Label.new()
     stage_body.add_theme_color_override("font_color", Color(0.86, 0.88, 0.87))
     stage_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    stage_body.custom_minimum_size = Vector2(350,105)
+    stage_body.custom_minimum_size = Vector2(maxf(180.0, minf(350.0, viewport_size.x * 0.36)), 82)
     content.add_child(stage_body)
 
     var practice_nav := HBoxContainer.new()
@@ -609,6 +615,38 @@ func _build_interface() -> void:
     _make_touch_button(layer,"▶",Vector2(-35,-75),"move_right")
     _make_camera_button(layer, "−", Vector2(22, -102), -0.8)
     _make_camera_button(layer, "+", Vector2(112, -102), 0.8)
+    _layout_mobile_interface()
+    get_viewport().size_changed.connect(_layout_mobile_interface)
+
+
+func _layout_mobile_interface() -> void:
+    var viewport_size := get_viewport().get_visible_rect().size
+    var compact := viewport_size.x < 1000.0
+    var control_size := 72.0 if compact else 88.0
+    var gap := 10.0 if compact else 14.0
+    var left := 18.0
+    var bottom := -18.0
+    var right := -18.0
+
+    if interface_panel != null:
+        interface_panel.position = Vector2(left, 14.0)
+        interface_panel.custom_minimum_size.x = minf(410.0, maxf(260.0, viewport_size.x * (0.44 if compact else 0.34)))
+        interface_panel.scale = Vector2.ONE if viewport_size.x >= 700.0 else Vector2(0.82, 0.82)
+
+    # Reposition the four hold-to-move buttons as a compact directional pad.
+    for button in touch_buttons:
+        button.custom_minimum_size = Vector2(control_size, control_size)
+    if touch_buttons.size() == 4:
+        touch_buttons[0].position = Vector2(right - control_size - gap, bottom - (control_size * 2.0 + gap * 2.0))
+        touch_buttons[1].position = Vector2(right - control_size - gap, bottom - control_size - gap)
+        touch_buttons[2].position = Vector2(right - (control_size * 2.0 + gap * 2.0), bottom - control_size - gap)
+        touch_buttons[3].position = Vector2(right - gap, bottom - control_size - gap)
+
+    for button in camera_buttons:
+        button.custom_minimum_size = Vector2(58.0 if compact else 72.0, 54.0 if compact else 64.0)
+    if camera_buttons.size() == 2:
+        camera_buttons[0].position = Vector2(left, bottom - 58.0)
+        camera_buttons[1].position = Vector2(left + 66.0, bottom - 58.0)
 
 
 func _make_camera_button(layer: CanvasLayer, caption: String, offset: Vector2, zoom_amount: float) -> void:
@@ -624,6 +662,7 @@ func _make_camera_button(layer: CanvasLayer, caption: String, offset: Vector2, z
             player.zoom_camera(zoom_amount)
     )
     layer.add_child(button)
+    camera_buttons.append(button)
 
 func _style_ui_button(button: Button, highlighted: bool) -> void:
     var normal := StyleBoxFlat.new()
@@ -652,6 +691,7 @@ func _make_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, ac
     button.button_down.connect(func(): Input.action_press(action))
     button.button_up.connect(func(): Input.action_release(action))
     layer.add_child(button)
+    touch_buttons.append(button)
 
 
 func _update_tawaf_tracker() -> void:
