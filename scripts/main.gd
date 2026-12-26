@@ -41,6 +41,12 @@ func _build_world() -> void:
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     env.sky = Sky.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color(0.16, 0.25, 0.34)
+    sky_material.sky_horizon_color = Color(0.82, 0.66, 0.46)
+    sky_material.ground_bottom_color = Color(0.20, 0.19, 0.17)
+    sky_material.ground_horizon_color = Color(0.58, 0.48, 0.37)
+    env.sky.sky_material = sky_material
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color(0.78, 0.73, 0.62)
     env.ambient_light_energy = 0.48
@@ -108,7 +114,32 @@ func _build_world() -> void:
         mat.albedo_color = robe_colors[i % robe_colors.size()]
         mat.roughness = 0.96
         pilgrim.material_override = mat
-        pilgrim.position = Vector3(cos(angle)*radius,0.78,sin(angle)*radius)
+        var body_mesh := CapsuleMesh.new()
+        body_mesh.radius = 0.27
+        body_mesh.height = 1.35
+        pilgrim.mesh = body_mesh
+        pilgrim.position = Vector3(cos(angle)*radius,0.72,sin(angle)*radius)
+        var head := MeshInstance3D.new()
+        var head_mesh := SphereMesh.new()
+        head_mesh.radius = 0.19
+        head_mesh.height = 0.38
+        head.mesh = head_mesh
+        var head_mat := StandardMaterial3D.new()
+        head_mat.albedo_color = Color(0.48, 0.34, 0.25)
+        head_mat.roughness = 0.95
+        head.material_override = head_mat
+        head.position = Vector3(0, 0.82, 0)
+        pilgrim.add_child(head)
+        var cap := MeshInstance3D.new()
+        var cap_mesh := SphereMesh.new()
+        cap_mesh.radius = 0.205
+        cap_mesh.height = 0.16
+        cap.mesh = cap_mesh
+        var cap_mat := StandardMaterial3D.new()
+        cap_mat.albedo_color = Color(0.88, 0.85, 0.75) if i % 2 == 0 else Color(0.30, 0.35, 0.32)
+        cap.material_override = cap_mat
+        cap.position = Vector3(0, 1.00, 0)
+        pilgrim.add_child(cap)
         add_child(pilgrim)
         pilgrim_nodes.append(pilgrim)
         pilgrim_angles.append(angle)
