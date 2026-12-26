@@ -26,6 +26,7 @@ var sai_tracking_started := false
 var tawaf_mode_button: Button
 var sai_mode_button: Button
 var interface_panel: PanelContainer
+var interface_toggle_button: Button
 var touch_buttons: Array[Button] = []
 var camera_buttons: Array[Button] = []
 var crowd_update_timer := 0.0
@@ -561,6 +562,16 @@ func _build_interface() -> void:
     panel_style.content_margin_bottom = 15
     panel.add_theme_stylebox_override("panel", panel_style)
     layer.add_child(panel)
+    interface_toggle_button = Button.new()
+    interface_toggle_button.text = "☰ Infos"
+    interface_toggle_button.custom_minimum_size = Vector2(106, 46)
+    interface_toggle_button.position = Vector2(18, 12)
+    interface_toggle_button.visible = mobile_mode
+    interface_toggle_button.focus_mode = Control.FOCUS_NONE
+    _style_ui_button(interface_toggle_button, true)
+    interface_toggle_button.pressed.connect(_toggle_interface)
+    layer.add_child(interface_toggle_button)
+    interface_panel.visible = not mobile_mode
     var content := VBoxContainer.new()
     content.add_theme_constant_override("separation",9)
     panel.add_child(content)
@@ -675,9 +686,12 @@ func _layout_mobile_interface() -> void:
     var right := -18.0
 
     if interface_panel != null:
-        interface_panel.position = Vector2(left, 14.0)
+        interface_panel.position = Vector2(left, 68.0 if mobile_mode else 14.0)
         interface_panel.custom_minimum_size.x = minf(410.0, maxf(260.0, viewport_size.x * (0.44 if compact else 0.34)))
         interface_panel.scale = Vector2.ONE if viewport_size.x >= 700.0 else Vector2(0.82, 0.82)
+    if interface_toggle_button != null:
+        interface_toggle_button.visible = mobile_mode
+        interface_toggle_button.position = Vector2(left, 12.0)
 
     # Reposition the four hold-to-move buttons as a compact directional pad.
     for button in touch_buttons:
@@ -694,6 +708,12 @@ func _layout_mobile_interface() -> void:
         camera_buttons[0].position = Vector2(left, bottom - 58.0)
         camera_buttons[1].position = Vector2(left + 66.0, bottom - 58.0)
 
+
+func _toggle_interface() -> void:
+    if interface_panel == null:
+        return
+    interface_panel.visible = not interface_panel.visible
+    interface_toggle_button.text = "✕ Schließen" if interface_panel.visible else "☰ Infos"
 
 func _make_camera_button(layer: CanvasLayer, caption: String, offset: Vector2, zoom_amount: float) -> void:
     var button := Button.new()
