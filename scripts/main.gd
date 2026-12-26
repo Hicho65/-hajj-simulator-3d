@@ -309,7 +309,17 @@ func _build_interface() -> void:
 
     var panel := PanelContainer.new()
     panel.position = Vector2(22,20)
-    panel.custom_minimum_size = Vector2(390,0)
+    panel.custom_minimum_size = Vector2(410,0)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.055, 0.075, 0.085, 0.94)
+    panel_style.border_color = Color(0.66, 0.48, 0.20)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(12)
+    panel_style.content_margin_left = 18
+    panel_style.content_margin_right = 18
+    panel_style.content_margin_top = 15
+    panel_style.content_margin_bottom = 15
+    panel.add_theme_stylebox_override("panel", panel_style)
     layer.add_child(panel)
     var content := VBoxContainer.new()
     content.add_theme_constant_override("separation",9)
@@ -318,6 +328,7 @@ func _build_interface() -> void:
     var heading := Label.new()
     heading.text = "HADSCH-SIMULATOR"
     heading.add_theme_font_size_override("font_size",22)
+    heading.add_theme_color_override("font_color", Color(0.92, 0.72, 0.34))
     content.add_child(heading)
 
     progress_label = Label.new()
@@ -326,15 +337,18 @@ func _build_interface() -> void:
 
     stage_title = Label.new()
     stage_title.add_theme_font_size_override("font_size",19)
+    stage_title.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
     stage_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     content.add_child(stage_title)
     content.add_child(HSeparator.new())
 
     place_label = Label.new()
     place_label.add_theme_font_size_override("font_size",14)
+    place_label.add_theme_color_override("font_color", Color(0.88, 0.72, 0.42))
     content.add_child(place_label)
 
     stage_body = Label.new()
+    stage_body.add_theme_color_override("font_color", Color(0.86, 0.88, 0.87))
     stage_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     stage_body.custom_minimum_size = Vector2(350,105)
     content.add_child(stage_body)
@@ -343,10 +357,12 @@ func _build_interface() -> void:
     content.add_child(nav)
     var prev := Button.new()
     prev.text = "Zurück"
+    _style_ui_button(prev, false)
     prev.pressed.connect(_previous_stage)
     nav.add_child(prev)
     var next := Button.new()
     next.text = "Nächster Schritt  →"
+    _style_ui_button(next, true)
     next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     next.pressed.connect(_next_stage)
     nav.add_child(next)
@@ -362,6 +378,22 @@ func _build_interface() -> void:
     _make_touch_button(layer,"◀",Vector2(-265,-75),"move_left")
     _make_touch_button(layer,"▶",Vector2(-35,-75),"move_right")
 
+func _style_ui_button(button: Button, highlighted: bool) -> void:
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.43, 0.29, 0.12) if highlighted else Color(0.13, 0.17, 0.18)
+    normal.border_color = Color(0.82, 0.62, 0.28)
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(7)
+    normal.content_margin_left = 12
+    normal.content_margin_right = 12
+    normal.content_margin_top = 8
+    normal.content_margin_bottom = 8
+    button.add_theme_stylebox_override("normal", normal)
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color(0.57, 0.39, 0.16) if highlighted else Color(0.21, 0.26, 0.27)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85))
+
 func _make_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
     button.text = caption
@@ -369,6 +401,7 @@ func _make_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, ac
     button.position = offset
     button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
     button.add_theme_font_size_override("font_size",26)
+    _style_ui_button(button, false)
     button.button_down.connect(func(): Input.action_press(action))
     button.button_up.connect(func(): Input.action_release(action))
     layer.add_child(button)
