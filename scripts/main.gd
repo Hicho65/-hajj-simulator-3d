@@ -408,11 +408,6 @@ func _build_haram_architecture() -> void:
 func _build_haram_lighting_details() -> void:
     # Warm architectural lanterns add scale and readable detail without
     # adding expensive real-time point lights to the mobile scene.
-    var gold_mat := StandardMaterial3D.new()
-    gold_mat.albedo_color = Color(0.62, 0.43, 0.17)
-    gold_mat.metallic = 0.68
-    gold_mat.roughness = 0.32
-
     var glow_mat := StandardMaterial3D.new()
     glow_mat.albedo_color = Color(1.0, 0.72, 0.34)
     glow_mat.emission_enabled = true
@@ -425,7 +420,8 @@ func _build_haram_lighting_details() -> void:
             var z := -28.0 + float(i) * 8.0
             var x: float = side * 37.75
             _add_box("Haram lantern gold frame", Vector3(x, 4.25, z), Vector3(0.34, 0.72, 0.42), Color(0.48, 0.34, 0.17))
-            _add_box("Haram lantern warm glass", Vector3(x - side * 0.19, 4.25, z), Vector3(0.055, 0.43, 0.25), Color(1.0, 0.69, 0.31))
+            var lantern_glass := _add_box("Haram lantern warm glass", Vector3(x - side * 0.19, 4.25, z), Vector3(0.055, 0.43, 0.25), Color(1.0, 0.69, 0.31))
+            lantern_glass.material_override = glow_mat
             _add_box("Haram lantern top cap", Vector3(x, 4.66, z), Vector3(0.46, 0.10, 0.52), Color(0.67, 0.48, 0.20))
             _add_box("Haram lantern lower cap", Vector3(x, 3.84, z), Vector3(0.42, 0.09, 0.48), Color(0.67, 0.48, 0.20))
 
