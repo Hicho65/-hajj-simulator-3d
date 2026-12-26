@@ -9,6 +9,8 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 - Separate Lernbereiche für Miqat, Mina, Arafat, Muzdalifa und Jamarat.
 - Mina-Zeltlager, Schattenbereiche in Arafat, Rastplätze in Muzdalifa und ein visualisierter Zugang zu den Jamarat.
 - Acht Hadsch-Abschnitte mit erklärenden Texten und Ortswechseln.
+- Beweglicher, beleuchteter Wegpunkt für den aktuellen Lernort.
+- Zusätzliche goldene Details am Kaaba-Türbereich und an den Ecken.
 
 ## Starten
 1. Godot 4.3 oder neuer öffnen.
