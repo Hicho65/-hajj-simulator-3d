@@ -1,6 +1,14 @@
 # Hajj Simulator – Godot 4
 
-3D-Lernprototyp mit Third-Person-Figur, vereinfachtem Haram-Innenhof, Kaaba-Landmarke, bewegten Pilger-Platzhaltern und begehbaren Lernbereichen für Miqat, Mina, Arafat, Muzdalifa und Jamarat. Beim Wechsel der Hadsch-Abschnitte wird die Spielfigur zum passenden Lernort gebracht.
+Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befindet sich in aktiver Entwicklung.
+
+## Aktueller Stand
+- Third-Person-Figur mit einfacher Gehbewegung und mobiler Touch-Steuerung.
+- Vereinfachter Haram-Innenhof mit Kaaba, Arkaden, Kuppeln, Minaretten, Marmordetails und Palmen.
+- Bewegte Pilgerfiguren mit unterschiedlichen Gewandfarben.
+- Separate Lernbereiche für Miqat, Mina, Arafat, Muzdalifa und Jamarat.
+- Mina-Zeltlager, Schattenbereiche in Arafat, Rastplätze in Muzdalifa und ein visualisierter Zugang zu den Jamarat.
+- Acht Hadsch-Abschnitte mit erklärenden Texten und Ortswechseln.
 
 ## Starten
 1. Godot 4.3 oder neuer öffnen.
@@ -10,6 +18,10 @@
 ## Steuerung
 - Windows: WASD oder Pfeiltasten.
 - Touch: Richtungstasten unten rechts.
+- Die Schaltflächen **Zurück** und **Nächster Schritt** wechseln zwischen den Lernabschnitten.
 
-## Hinweis
-Dies ist ein technischer und visueller Prototyp, keine religiöse Rechtsauskunft und noch keine vollständige Simulation. Hadsch-Abläufe unterscheiden sich je nach Hadsch-Form und Rechtsschule. Vor Veröffentlichung müssen Inhalte mit qualifizierten Quellen geprüft werden. Modelle sind zunächst Platzhalter; realistische Architektur, Animationen, Audio und vollständige Wegführung folgen später.
+## Wichtiger Hinweis
+Dies ist weiterhin ein technischer und visueller Prototyp, noch kein fertiges Spiel. Die 3D-Modelle sind überwiegend prozedural erzeugte Platzhalter. Die Hadsch-Abläufe unterscheiden sich je nach Hadsch-Form, Rechtsschule und persönlicher Situation. Religiöse Inhalte müssen vor einer Veröffentlichung anhand qualifizierter Quellen geprüft werden. Der Simulator ersetzt keine Gelehrtenberatung oder offizielle Reiseanweisungen.
+
+## Entwicklungsstand / technische Grenzen
+Die Änderungen werden im Repository bereitgestellt. Ein tatsächlicher Starttest in einer lokalen Godot-Installation und ein Android-Build sind in dieser Entwicklungsumgebung nicht möglich und müssen anschließend auf einem Gerät geprüft werden.
