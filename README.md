@@ -38,3 +38,9 @@ Die Bedienoberfläche ist für Touch und Querformat vorbereitet. Zusätzlich erk
 
 ## Entwicklungsstand / technische Grenzen
 Die Änderungen werden im Repository bereitgestellt. Ein tatsächlicher Starttest in einer lokalen Godot-Installation und ein Android-Build sind in dieser Entwicklungsumgebung nicht möglich und müssen anschließend auf einem Gerät geprüft werden.
+
+
+### Spielfigur – Beine und Gangbild
+- Sichtbare Unterschenkel und Sandalen ergänzen die Ihram-Silhouette.
+- Die Beine schwingen gegenläufig zu den Armen; im Stillstand kehren sie weich in die Ruheposition zurück.
+- Die Beinbewegung ist an denselben Bewegungstakt wie Oberkörper und Arme gekoppelt.
