@@ -149,6 +149,8 @@ func _build_world() -> void:
             var h := 5.0 + float(abs(x*3+z*5) % 5) * 2.0
             _add_box("Distant building", Vector3(x*17.0,h*0.5-0.4,z*17.0), Vector3(8,h,8), Color(0.72,0.65,0.54))
 
+    _build_kaaba_kiswah_details()
+    _build_tawaf_floor_inlays()
     _build_courtyard_details()
     _build_haram_architecture()
 
@@ -198,6 +200,50 @@ func _build_world() -> void:
         add_child(pilgrim)
         pilgrim_nodes.append(pilgrim)
         pilgrim_angles.append(angle)
+
+
+func _build_kaaba_kiswah_details() -> void:
+    # Repeating gold geometric embroidery gives the Kiswah band more depth
+    # without using fabricated Quranic text or calligraphy.
+    var gold := Color(0.82, 0.64, 0.25)
+    var soft_gold := Color(0.68, 0.49, 0.18)
+    for i in range(13):
+        var x := -3.25 + float(i) * 0.54
+        var motif_front := _add_box("Kiswah geometric embroidery front", Vector3(x, 5.35, 3.805), Vector3(0.22, 0.22, 0.035), gold)
+        motif_front.rotation.z = PI / 4.0
+        var motif_back := _add_box("Kiswah geometric embroidery back", Vector3(x, 5.35, -3.805), Vector3(0.22, 0.22, 0.035), gold)
+        motif_back.rotation.z = PI / 4.0
+        var motif_right := _add_box("Kiswah geometric embroidery right", Vector3(3.805, 5.35, x), Vector3(0.035, 0.22, 0.22), gold)
+        motif_right.rotation.x = PI / 4.0
+        var motif_left := _add_box("Kiswah geometric embroidery left", Vector3(-3.805, 5.35, x), Vector3(0.035, 0.22, 0.22), gold)
+        motif_left.rotation.x = PI / 4.0
+
+    # Fine framing lines around the door and the visible textile panels.
+    for side in [-1.0, 1.0]:
+        _add_box("Kiswah door side embroidery", Vector3(side * 1.02, 2.0, 3.825), Vector3(0.055, 2.55, 0.035), soft_gold)
+    _add_box("Kiswah door upper embroidery", Vector3(0, 3.32, 3.825), Vector3(2.12, 0.055, 0.035), soft_gold)
+    _add_box("Kiswah door lower embroidery", Vector3(0, 0.68, 3.825), Vector3(2.12, 0.055, 0.035), soft_gold)
+
+
+func _build_tawaf_floor_inlays() -> void:
+    # Subtle circular stone inlays add scale and a visual reference around the Kaaba.
+    var ring_material := StandardMaterial3D.new()
+    ring_material.albedo_color = Color(0.68, 0.62, 0.49)
+    ring_material.roughness = 0.78
+    for radius in [5.4, 7.0, 8.6]:
+        var ring := MeshInstance3D.new()
+        ring.name = "Circular marble floor inlay"
+        var ring_mesh := TorusMesh.new()
+        ring_mesh.inner_radius = 0.025
+        ring_mesh.outer_radius = 0.055
+        ring_mesh.rings = 64
+        ring_mesh.ring_segments = 8
+        ring.mesh = ring_mesh
+        ring.material_override = ring_material
+        ring.position = Vector3(0, -0.035, 0)
+        ring.scale = Vector3(radius, 1.0, radius)
+        ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        add_child(ring)
 
 func _build_courtyard_details() -> void:
     # Dezente Marmorfugen und goldene Intarsien geben dem Hof mehr Tiefe.
