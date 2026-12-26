@@ -28,6 +28,9 @@ var sai_mode_button: Button
 var interface_panel: PanelContainer
 var touch_buttons: Array[Button] = []
 var camera_buttons: Array[Button] = []
+var crowd_update_timer := 0.0
+var crowd_update_interval := 1.0 / 30.0
+var mobile_mode := false
 
 var stages := [
     {"title":"1 · Ihram und Niyya","place":"Am Miqat – vor dem Eintritt nach Mekka","body":"Bereite dich vor dem Miqat vor, fasse die Absicht (Niyya) für deine Hadsch-Form und tritt in den Ihram ein. Beachte die Ihram-Regeln. Einzelheiten unterscheiden sich je nach Hadsch-Form."},
@@ -41,6 +44,9 @@ var stages := [
 ]
 
 func _ready() -> void:
+    mobile_mode = OS.has_feature("mobile")
+    if mobile_mode:
+        crowd_update_interval = 1.0 / 24.0
     _build_world()
     _build_hajj_locations()
     _build_sai_area()
@@ -57,11 +63,15 @@ func _process(delta: float) -> void:
         _update_tawaf_tracker()
     else:
         _update_sai_tracker()
-    for i in range(pilgrim_nodes.size()):
-        pilgrim_angles[i] += delta * (0.12 if i % 2 == 0 else -0.10)
-        var radius := 10.5 + float(i % 4) * 1.15
-        var angle: float = pilgrim_angles[i]
-        pilgrim_nodes[i].position = Vector3(cos(angle) * radius, 0.78, sin(angle) * radius)
+    crowd_update_timer += delta
+    if crowd_update_timer >= crowd_update_interval:
+        var crowd_delta := minf(crowd_update_timer, 0.08)
+        crowd_update_timer = 0.0
+        for i in range(pilgrim_nodes.size()):
+            pilgrim_angles[i] += crowd_delta * (0.12 if i % 2 == 0 else -0.10)
+            var radius := 10.5 + float(i % 4) * 1.15
+            var angle: float = pilgrim_angles[i]
+            pilgrim_nodes[i].position = Vector3(cos(angle) * radius, 0.78, sin(angle) * radius)
 
 func _build_world() -> void:
     var world_env := WorldEnvironment.new()
@@ -84,7 +94,7 @@ func _build_world() -> void:
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-52, -28, 0)
     sun.light_energy = 1.05
-    sun.shadow_enabled = true
+    sun.shadow_enabled = not mobile_mode
     add_child(sun)
 
     _add_box("Courtyard", Vector3(0,-0.3,0), Vector3(90,0.5,90), Color(0.83,0.82,0.77))
@@ -135,7 +145,8 @@ func _build_world() -> void:
     _build_courtyard_details()
     _build_haram_architecture()
 
-    for i in range(44):
+    var crowd_count := 28 if mobile_mode else 44
+    for i in range(crowd_count):
         var angle := TAU * float(i) / 44.0
         var radius := 10.5 + float(i % 4) * 1.15
         var pilgrim := MeshInstance3D.new()
@@ -152,12 +163,14 @@ func _build_world() -> void:
         body_mesh.radius = 0.27
         body_mesh.height = 1.35
         pilgrim.mesh = body_mesh
+        pilgrim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         pilgrim.position = Vector3(cos(angle)*radius,0.72,sin(angle)*radius)
         var head := MeshInstance3D.new()
         var head_mesh := SphereMesh.new()
         head_mesh.radius = 0.19
         head_mesh.height = 0.38
         head.mesh = head_mesh
+        head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         var head_mat := StandardMaterial3D.new()
         head_mat.albedo_color = Color(0.48, 0.34, 0.25)
         head_mat.roughness = 0.95
@@ -169,6 +182,7 @@ func _build_world() -> void:
         cap_mesh.radius = 0.205
         cap_mesh.height = 0.16
         cap.mesh = cap_mesh
+        cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         var cap_mat := StandardMaterial3D.new()
         cap_mat.albedo_color = Color(0.88, 0.85, 0.75) if i % 2 == 0 else Color(0.30, 0.35, 0.32)
         cap.material_override = cap_mat
