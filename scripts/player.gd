@@ -5,13 +5,18 @@ extends CharacterBody3D
 @export var gravity: float = 22.0
 
 var camera: Camera3D
+var robe_node: MeshInstance3D
+var head_node: MeshInstance3D
+var arm_nodes: Array[MeshInstance3D] = []
+var walk_clock := 0.0
 
 func _ready() -> void:
     var robe_material := StandardMaterial3D.new()
     robe_material.albedo_color = Color(0.91, 0.89, 0.82)
     robe_material.roughness = 0.95
 
-    var robe := MeshInstance3D.new()
+    robe_node = MeshInstance3D.new()
+    var robe := robe_node
     var robe_mesh := CapsuleMesh.new()
     robe_mesh.radius = 0.34
     robe_mesh.height = 1.48
@@ -20,7 +25,8 @@ func _ready() -> void:
     robe.position.y = 0.93
     add_child(robe)
 
-    var head := MeshInstance3D.new()
+    head_node = MeshInstance3D.new()
+    var head := head_node
     var head_mesh := SphereMesh.new()
     head_mesh.radius = 0.22
     head_mesh.height = 0.44
@@ -39,6 +45,7 @@ func _ready() -> void:
         arm.position = Vector3(side * 0.39, 1.02, 0)
         arm.rotation.z = side * -0.12
         add_child(arm)
+        arm_nodes.append(arm)
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
@@ -53,6 +60,21 @@ func _ready() -> void:
     camera.current = true
     add_child(camera)
     camera.look_at(global_position + Vector3(0, 1.0, 0), Vector3.UP)
+
+func _process(delta: float) -> void:
+    var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    if horizontal_speed > 0.15:
+        walk_clock += delta * minf(horizontal_speed * 2.8, 12.0)
+        var swing := sin(walk_clock) * 0.34
+        for i in range(arm_nodes.size()):
+            arm_nodes[i].rotation.x = swing * (1.0 if i == 0 else -1.0)
+        robe_node.position.y = 0.93 + absf(sin(walk_clock * 2.0)) * 0.035
+        head_node.position.y = 1.82 + absf(sin(walk_clock * 2.0)) * 0.025
+    else:
+        for arm in arm_nodes:
+            arm.rotation.x = move_toward(arm.rotation.x, 0.0, delta * 2.0)
+        robe_node.position.y = move_toward(robe_node.position.y, 0.93, delta * 0.12)
+        head_node.position.y = move_toward(head_node.position.y, 1.82, delta * 0.12)
 
 func _physics_process(delta: float) -> void:
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
