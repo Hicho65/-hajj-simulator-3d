@@ -234,7 +234,7 @@ func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshI
     add_child(node)
     return node
 
-func _add_cylinder(label: String, pos: Vector3, radius: float, height: float, color: Color) -> void:
+func _add_cylinder(label: String, pos: Vector3, radius: float, height: float, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
     node.name = label
     var mesh := CylinderMesh.new()
@@ -247,6 +247,7 @@ func _add_cylinder(label: String, pos: Vector3, radius: float, height: float, co
     node.material_override = mat
     node.position = pos
     add_child(node)
+    return node
 
 func _build_player() -> void:
     player = CharacterBody3D.new()
