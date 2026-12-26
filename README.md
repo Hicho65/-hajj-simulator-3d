@@ -16,6 +16,7 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 - Sa'i-Übungsmechanik mit markierter Strecke zwischen As-Safa und Al-Marwa und Zähler für sieben Wegstrecken (Prototyp).
 - Jamarat-Lernübung: Am Eid-Abschnitt wird Jamrat al-Aqaba separat geübt; im Taschriq-Abschnitt folgt eine vereinfachte Übungssequenz an den drei markierten Säulen mit je sieben simulierten Würfen. Näheprüfung und Touch-Schaltfläche sind eingebaut; dies ist keine religiöse Anleitung oder Bestätigung einer gültigen Handlung.
 - Zusätzliche goldene Details am Kaaba-Türbereich und an den Ecken.
+- Verfeinerte Kiswah-Optik mit wiederholten geometrischen Goldornamenten (ohne erfundene religiöse Schrift) und dezente kreisförmige Marmoreinlagen im Hof.
 
 ## Starten
 1. Godot 4.3 oder neuer öffnen.
