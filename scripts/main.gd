@@ -64,6 +64,7 @@ func _build_world() -> void:
     ground_collision.shape = ground_shape
     ground_body.add_child(ground_collision)
     add_child(ground_body)
+    _add_box("Kaaba base", Vector3(0,0.12,0), Vector3(7.9,0.24,7.9), Color(0.65,0.63,0.58))
     _add_box("Kaaba", Vector3(0,3.2,0), Vector3(7.5,6.4,7.5), Color(0.055,0.055,0.06))
     _add_box("Kaaba gold band", Vector3(0,5.35,0), Vector3(7.58,0.34,7.58), Color(0.78,0.57,0.16))
     _add_box("Kaaba door", Vector3(0,1.9,3.79), Vector3(1.15,2.25,0.08), Color(0.72,0.52,0.15))
@@ -71,9 +72,16 @@ func _build_world() -> void:
     for i in range(24):
         var angle := TAU * float(i) / 24.0
         _add_cylinder("Arcade column", Vector3(cos(angle)*20.0,2.3,sin(angle)*20.0), 0.48,4.6,Color(0.94,0.92,0.86))
+    for i in range(24):
+        var angle := TAU * (float(i) + 0.5) / 24.0
+        var beam := _add_box("Inner arcade lintel", Vector3(cos(angle)*20.0,4.55,sin(angle)*20.0), Vector3(5.25,0.42,0.72), Color(0.91,0.88,0.79))
+        beam.rotation.y = -angle
+
     for i in range(16):
         var angle := TAU * float(i) / 16.0
         _add_cylinder("Outer pillar", Vector3(cos(angle)*31.0,2.1,sin(angle)*31.0), 0.38,4.2,Color(0.88,0.87,0.82))
+        var outer_beam := _add_box("Outer arcade lintel", Vector3(cos(angle + TAU / 32.0)*31.0,4.25,sin(angle + TAU / 32.0)*31.0), Vector3(6.0,0.38,0.62), Color(0.86,0.83,0.75))
+        outer_beam.rotation.y = -(angle + TAU / 32.0)
 
     for x in range(-4,5):
         for z in range(-4,5):
