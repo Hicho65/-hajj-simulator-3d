@@ -24,7 +24,7 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 
 ## Steuerung
 - Windows: WASD oder Pfeiltasten.
-- Touch: große Richtungstasten unten rechts gedrückt halten; Kamera durch horizontales Wischen im freien Spielbereich drehen; Zoom über −/+ unten links. Das Spiel startet im Querformat.
+- Touch: große Richtungstasten unten rechts gedrückt halten; die Bewegung folgt der gedrehten Kamera. Kamera durch horizontales Wischen im freien Spielbereich drehen; Zoom über −/+ unten links. Das Informationsfenster lässt sich über „Infos“ ein- und ausblenden. Das Spiel startet im Querformat.
 - Windows: Mausrad oder Q/E zum Heraus- und Heranzoomen.
 - Die Schaltflächen **Zurück** und **Nächster Schritt** wechseln zwischen den Lernabschnitten.
 
