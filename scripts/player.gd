@@ -3,6 +3,9 @@ extends CharacterBody3D
 @export var move_speed: float = 5.2
 @export var acceleration: float = 18.0
 @export var gravity: float = 22.0
+@export var camera_distance: float = 7.4
+@export var camera_height: float = 4.0
+@export var camera_smoothing: float = 7.0
 
 var camera: Camera3D
 var robe_node: MeshInstance3D
@@ -90,10 +93,12 @@ func _ready() -> void:
     add_child(collision)
 
     camera = Camera3D.new()
-    camera.position = Vector3(0, 5.4, 9.2)
+    camera.position = Vector3(0, camera_height, camera_distance)
+    camera.fov = 68.0
     camera.current = true
+    camera.near = 0.08
     add_child(camera)
-    camera.look_at(global_position + Vector3(0, 1.0, 0), Vector3.UP)
+    camera.look_at(global_position + Vector3(0, 1.15, 0), Vector3.UP)
 
 func _process(delta: float) -> void:
     var horizontal_speed := Vector2(velocity.x, velocity.z).length()
@@ -128,5 +133,23 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
     if camera:
-        camera.global_position = camera.global_position.lerp(global_position + Vector3(0, 5.4, 9.2), 4.0 * delta)
-        camera.look_at(global_position + Vector3(0, 1.0, 0), Vector3.UP)
+        var target_camera_position := global_position + Vector3(0, camera_height, camera_distance)
+        var follow_weight := 1.0 - exp(-camera_smoothing * delta)
+        camera.global_position = camera.global_position.lerp(target_camera_position, follow_weight)
+        camera.look_at(global_position + Vector3(0, 1.15, 0), Vector3.UP)
+
+func zoom_camera(amount: float) -> void:
+    camera_distance = clampf(camera_distance + amount, 4.5, 12.0)
+    camera_height = clampf(camera_height + amount * 0.42, 2.8, 6.0)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseButton and event.pressed:
+        if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+            zoom_camera(-0.7)
+        elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+            zoom_camera(0.7)
+    elif event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_Q:
+            zoom_camera(-0.7)
+        elif event.keycode == KEY_E:
+            zoom_camera(0.7)
