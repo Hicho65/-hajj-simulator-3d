@@ -31,7 +31,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
     for i in range(pilgrim_nodes.size()):
         pilgrim_angles[i] += delta * (0.12 if i % 2 == 0 else -0.10)
-        var radius := 10.5 + float(i % 3) * 1.1
+        var radius := 10.5 + float(i % 4) * 1.15
         var angle: float = pilgrim_angles[i]
         pilgrim_nodes[i].position = Vector3(cos(angle) * radius, 0.78, sin(angle) * radius)
 
@@ -67,6 +67,7 @@ func _build_world() -> void:
     _add_box("Kaaba base", Vector3(0,0.12,0), Vector3(7.9,0.24,7.9), Color(0.65,0.63,0.58))
     _add_box("Kaaba", Vector3(0,3.2,0), Vector3(7.5,6.4,7.5), Color(0.055,0.055,0.06))
     _add_box("Kaaba gold band", Vector3(0,5.35,0), Vector3(7.58,0.34,7.58), Color(0.78,0.57,0.16))
+    _add_box("Kaaba upper gold trim", Vector3(0,6.25,0), Vector3(7.56,0.12,7.56), Color(0.62,0.45,0.14))
     _add_box("Kaaba door", Vector3(0,1.9,3.79), Vector3(1.15,2.25,0.08), Color(0.72,0.52,0.15))
 
     for i in range(24):
@@ -90,9 +91,9 @@ func _build_world() -> void:
             var h := 5.0 + float(abs(x*3+z*5) % 5) * 2.0
             _add_box("Distant building", Vector3(x*17.0,h*0.5-0.4,z*17.0), Vector3(8,h,8), Color(0.72,0.65,0.54))
 
-    for i in range(28):
-        var angle := TAU * float(i) / 28.0
-        var radius := 10.5 + float(i % 3) * 1.1
+    for i in range(44):
+        var angle := TAU * float(i) / 44.0
+        var radius := 10.5 + float(i % 4) * 1.15
         var pilgrim := MeshInstance3D.new()
         var capsule := CapsuleMesh.new()
         capsule.radius = 0.27
