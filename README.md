@@ -7,7 +7,8 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 - Für Handy-Querformat vorbereitet: HUD und Touch-Steuerung passen ihre Größe und Position an die Bildschirmbreite an; Android-Orientierung ist auf Landscape gesetzt (Querformat).
 - Mobile Performance-Variante: weniger gleichzeitig dargestellte Pilger, gedrosselte Crowd-Animation und deaktivierte Schatten der Crowd; dynamische Sonnenschatten werden auf Mobilgeräten abgeschaltet.
 - Vereinfachter Haram-Innenhof mit Kaaba, Arkaden, Kuppeln, Minaretten, Marmordetails und Palmen.
-- Bewegte Pilgerfiguren mit unterschiedlichen Gewandfarben.
+- Überarbeitete Pilgermenge mit unterschiedlichen Gewand- und Hauttönen, variierenden Kopfbedeckungen, Armen und Schulterdetails.
+- Die Pilger bewegen sich in mehreren Umlaufbahnen mit leicht versetzten Geschwindigkeiten und dezenter Laufbewegung; die mobile Variante bleibt auf eine kleinere Menge optimiert.
 - Separate Lernbereiche für Miqat, Mina, Arafat, Muzdalifa und Jamarat.
 - Mina-Zeltlager, Schattenbereiche in Arafat, Rastplätze in Muzdalifa und ein visualisierter Zugang zu den Jamarat.
 - Acht Hadsch-Abschnitte mit erklärenden Texten und Ortswechseln.
