@@ -341,7 +341,6 @@ func _build_hajj_locations() -> void:
     _add_location_platform("Jamarat ground", Vector3(170, -0.3, 0), Color(0.76, 0.73, 0.64))
     _add_location_sign("JAMARAT · STEINIGUNGSBEREICH", Vector3(170, 5.0, -24))
     _build_jamarat_walkways()
-    for i in range(3):
     var jamarat_names := ["KLEINE JAMRA", "MITTLERE JAMRA", "JAMRAT AL-AQABA"]
     for i in range(3):
         var pillar_x := 158.0 + float(i) * 12.0
