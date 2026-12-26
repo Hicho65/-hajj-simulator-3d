@@ -31,7 +31,10 @@ func _ready() -> void:
     head_mesh.radius = 0.22
     head_mesh.height = 0.44
     head.mesh = head_mesh
-    head.material_override = robe_material
+    var skin_material := StandardMaterial3D.new()
+    skin_material.albedo_color = Color(0.48, 0.34, 0.25)
+    skin_material.roughness = 0.92
+    head.material_override = skin_material
     head.position = Vector3(0, 1.82, 0)
     add_child(head)
 
@@ -46,6 +49,37 @@ func _ready() -> void:
         arm.rotation.z = side * -0.12
         add_child(arm)
         arm_nodes.append(arm)
+
+
+    # Two softly shaded cloth layers make the Ihram silhouette clearer.
+    var upper_cloth := MeshInstance3D.new()
+    var upper_mesh := BoxMesh.new()
+    upper_mesh.size = Vector3(0.72, 0.72, 0.13)
+    upper_cloth.mesh = upper_mesh
+    upper_cloth.material_override = robe_material
+    upper_cloth.position = Vector3(0, 1.28, 0.31)
+    upper_cloth.rotation.z = -0.10
+    add_child(upper_cloth)
+
+    var lower_fold := MeshInstance3D.new()
+    var fold_mesh := BoxMesh.new()
+    fold_mesh.size = Vector3(0.70, 0.42, 0.16)
+    lower_fold.mesh = fold_mesh
+    lower_fold.material_override = robe_material
+    lower_fold.position = Vector3(0, 0.70, 0.28)
+    add_child(lower_fold)
+
+    var sandal_material := StandardMaterial3D.new()
+    sandal_material.albedo_color = Color(0.24, 0.18, 0.13)
+    sandal_material.roughness = 0.9
+    for side in [-1.0, 1.0]:
+        var sandal := MeshInstance3D.new()
+        var sandal_mesh := BoxMesh.new()
+        sandal_mesh.size = Vector3(0.25, 0.09, 0.40)
+        sandal.mesh = sandal_mesh
+        sandal.material_override = sandal_material
+        sandal.position = Vector3(side * 0.19, 0.10, 0.04)
+        add_child(sandal)
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
