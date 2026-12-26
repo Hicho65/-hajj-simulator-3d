@@ -42,15 +42,15 @@ func _build_world() -> void:
     env.background_mode = Environment.BG_SKY
     env.sky = Sky.new()
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.72, 0.78, 0.88)
-    env.ambient_light_energy = 0.75
+    env.ambient_light_color = Color(0.78, 0.73, 0.62)
+    env.ambient_light_energy = 0.48
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     world_env.environment = env
     add_child(world_env)
 
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-52, -28, 0)
-    sun.light_energy = 1.25
+    sun.light_energy = 1.05
     sun.shadow_enabled = true
     add_child(sun)
 
@@ -92,6 +92,8 @@ func _build_world() -> void:
             var h := 5.0 + float(abs(x*3+z*5) % 5) * 2.0
             _add_box("Distant building", Vector3(x*17.0,h*0.5-0.4,z*17.0), Vector3(8,h,8), Color(0.72,0.65,0.54))
 
+    _build_courtyard_details()
+
     for i in range(44):
         var angle := TAU * float(i) / 44.0
         var radius := 10.5 + float(i % 4) * 1.15
@@ -107,6 +109,44 @@ func _build_world() -> void:
         add_child(pilgrim)
         pilgrim_nodes.append(pilgrim)
         pilgrim_angles.append(angle)
+
+func _build_courtyard_details() -> void:
+    # Dezente Marmorfugen und goldene Intarsien geben dem Hof mehr Tiefe.
+    var seam_color := Color(0.57, 0.57, 0.54)
+    for offset in [-13.0, 13.0]:
+        _add_box("Marble floor seam", Vector3(0, -0.035, offset), Vector3(34, 0.035, 0.075), seam_color)
+        _add_box("Marble floor seam", Vector3(offset, -0.035, 0), Vector3(0.075, 0.035, 34), seam_color)
+    var inlay := Color(0.67, 0.49, 0.20)
+    for offset in [-11.5, 11.5]:
+        _add_box("Gold marble inlay", Vector3(0, -0.012, offset), Vector3(27, 0.025, 0.045), inlay)
+        _add_box("Gold marble inlay", Vector3(offset, -0.012, 0), Vector3(0.045, 0.025, 27), inlay)
+
+    # Palmen in bepflanzten Inseln am äußeren Rand des Innenhofs.
+    for i in range(12):
+        var angle := TAU * float(i) / 12.0
+        var center := Vector3(cos(angle) * 35.0, 0.0, sin(angle) * 35.0)
+        _add_box("Palm planter", center + Vector3(0, 0.18, 0), Vector3(3.2, 0.36, 3.2), Color(0.48, 0.43, 0.34))
+        _add_palm(center)
+
+func _add_palm(center: Vector3) -> void:
+    var trunk := _add_cylinder("Palm trunk", center + Vector3(0, 2.2, 0), 0.24, 4.4, Color(0.39, 0.25, 0.13))
+    trunk.rotation.z = 0.06
+    var crown := center + Vector3(0, 4.35, 0)
+    for i in range(7):
+        var angle := TAU * float(i) / 7.0
+        var leaf := MeshInstance3D.new()
+        var leaf_mesh := CapsuleMesh.new()
+        leaf_mesh.radius = 0.16
+        leaf_mesh.height = 3.3
+        leaf.mesh = leaf_mesh
+        var leaf_mat := StandardMaterial3D.new()
+        leaf_mat.albedo_color = Color(0.16, 0.34, 0.15) if i % 2 == 0 else Color(0.22, 0.42, 0.18)
+        leaf_mat.roughness = 0.9
+        leaf.material_override = leaf_mat
+        leaf.position = crown + Vector3(cos(angle) * 1.1, -0.45, sin(angle) * 1.1)
+        leaf.rotation.z = -0.72
+        leaf.rotation.y = -angle
+        add_child(leaf)
 
 func _build_hajj_locations() -> void:
     # Separate, walkable learning areas. The player is moved to the matching place
@@ -182,17 +222,18 @@ func _add_location_sign(caption: String, pos: Vector3) -> void:
     sign.text = caption
     sign.position = pos
     sign.font_size = 56
-    sign.outline_size = 10
-    sign.modulate = Color(0.98, 0.93, 0.78)
+    sign.outline_size = 14
+    sign.modulate = Color(0.96, 0.78, 0.35)
     sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     add_child(sign)
 
 func _add_tent(pos: Vector3) -> void:
-    var tent_body := _add_box("Mina tent", pos + Vector3(0, 1.35, 0), Vector3(6.2, 2.7, 5.8), Color(0.91, 0.89, 0.81))
+    var tent_body := _add_box("Mina tent", pos + Vector3(0, 1.35, 0), Vector3(6.2, 2.7, 5.8), Color(0.82, 0.84, 0.78))
     var roof_left := _add_box("Tent roof panel", pos + Vector3(-1.55, 2.95, 0), Vector3(3.6, 0.22, 6.2), Color(0.83, 0.81, 0.73))
     roof_left.rotation.z = -0.48
     var roof_right := _add_box("Tent roof panel", pos + Vector3(1.55, 2.95, 0), Vector3(3.6, 0.22, 6.2), Color(0.83, 0.81, 0.73))
     roof_right.rotation.z = 0.48
+    _add_box("Tent green entrance trim", pos + Vector3(0, 1.2, 2.94), Vector3(2.2, 2.2, 0.08), Color(0.22, 0.36, 0.25))
     tent_body.position.y = pos.y + 1.25
 
 func _stage_spawn_position() -> Vector3:
@@ -229,6 +270,11 @@ func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshI
     var mat := StandardMaterial3D.new()
     mat.albedo_color = color
     mat.roughness = 0.82
+    if "gold" in label.to_lower() or "door" in label.to_lower():
+        mat.metallic = 0.62
+        mat.roughness = 0.34
+    elif "kaaba" in label.to_lower():
+        mat.roughness = 0.96
     node.material_override = mat
     node.position = pos
     add_child(node)
