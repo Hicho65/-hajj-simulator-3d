@@ -1,6 +1,6 @@
 # Hajj Simulator – Godot 4
 
-Erster 3D-Lernprototyp mit Third-Person-Figur, vereinfachtem Innenhof, Kaaba-Landmarke, Pilger-Platzhaltern und deutschsprachiger Schritt-für-Schritt-Übersicht.
+3D-Lernprototyp mit Third-Person-Figur, vereinfachtem Haram-Innenhof, Kaaba-Landmarke, bewegten Pilger-Platzhaltern und begehbaren Lernbereichen für Miqat, Mina, Arafat, Muzdalifa und Jamarat. Beim Wechsel der Hadsch-Abschnitte wird die Spielfigur zum passenden Lernort gebracht.
 
 ## Starten
 1. Godot 4.3 oder neuer öffnen.
