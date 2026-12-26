@@ -231,17 +231,17 @@ func _build_tawaf_floor_inlays() -> void:
     ring_material.albedo_color = Color(0.68, 0.62, 0.49)
     ring_material.roughness = 0.78
     for radius in [5.4, 7.0, 8.6]:
+        var ring_radius: float = float(radius)
         var ring := MeshInstance3D.new()
         ring.name = "Circular marble floor inlay"
         var ring_mesh := TorusMesh.new()
-        ring_mesh.inner_radius = 0.025
-        ring_mesh.outer_radius = 0.055
+        ring_mesh.inner_radius = ring_radius - 0.035
+        ring_mesh.outer_radius = ring_radius + 0.035
         ring_mesh.rings = 64
         ring_mesh.ring_segments = 8
         ring.mesh = ring_mesh
         ring.material_override = ring_material
         ring.position = Vector3(0, -0.035, 0)
-        ring.scale = Vector3(radius, 1.0, radius)
         ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         add_child(ring)
 
