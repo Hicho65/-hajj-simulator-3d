@@ -44,3 +44,9 @@ Die Änderungen werden im Repository bereitgestellt. Ein tatsächlicher Starttes
 - Sichtbare Unterschenkel und Sandalen ergänzen die Ihram-Silhouette.
 - Die Beine schwingen gegenläufig zu den Armen; im Stillstand kehren sie weich in die Ruheposition zurück.
 - Die Beinbewegung ist an denselben Bewegungstakt wie Oberkörper und Arme gekoppelt.
+
+
+### Haram-Umgebung – Licht und Arkaden
+- Warme, emissive Laternen an den äußeren Arkaden sorgen für zusätzliche visuelle Orientierung, ohne auf Mobilgeräten zahlreiche Echtzeit-Lichtquellen zu benötigen.
+- Säulen erhielten abgestufte Sockel und umlaufende Zierbänder; feine Marmoreinfassungen rahmen den Innenhof.
+- Die Pilgermenge wird nun gleichmäßig auf vier Umlaufbahnen verteilt. Desktop und Mobilgeräte nutzen jeweils passende Ringgrößen, damit die Figuren nicht in einem kleinen Winkelbereich zusammenlaufen.
