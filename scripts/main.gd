@@ -266,9 +266,11 @@ func _build_hajj_locations() -> void:
     mountain.material_override = mountain_mat
     add_child(mountain)
     _add_box("Arafat landmark platform", Vector3(280, 0.12, -24), Vector3(10, 0.24, 5), Color(0.68, 0.58, 0.43))
+    _build_arafat_shade_area()
 
     _add_location_platform("Muzdalifah ground", Vector3(420, -0.3, 0), Color(0.68, 0.64, 0.56))
     _add_location_sign("MUZDALIFA · NACHTRAST", Vector3(420, 5.0, -30))
+    _build_muzdalifah_rest_area()
     for i in range(36):
         var angle := TAU * float(i) / 36.0
         var rock := MeshInstance3D.new()
@@ -284,11 +286,41 @@ func _build_hajj_locations() -> void:
 
     _add_location_platform("Jamarat ground", Vector3(170, -0.3, 0), Color(0.76, 0.73, 0.64))
     _add_location_sign("JAMARAT · STEINIGUNGSBEREICH", Vector3(170, 5.0, -24))
+    _build_jamarat_walkways()
     for i in range(3):
         var pillar := _add_cylinder("Jamarat marker", Vector3(158 + float(i) * 12.0, 2.0, 0), 1.0, 4.0, Color(0.86, 0.85, 0.80))
         pillar.scale.x = 1.35
         pillar.scale.z = 1.35
         _add_box("Jamarat base", Vector3(158 + float(i) * 12.0, 0.2, 0), Vector3(4.0, 0.4, 4.0), Color(0.58, 0.56, 0.51))
+
+
+func _build_arafat_shade_area() -> void:
+    for row in range(3):
+        for col in range(5):
+            var x := 258.0 + float(col) * 11.0
+            var z := 5.0 + float(row) * 12.0
+            for side in [-1.0, 1.0]:
+                _add_cylinder("Arafat canopy pole", Vector3(x + side * 3.2, 2.0, z), 0.09, 4.0, Color(0.68, 0.64, 0.53))
+            _add_box("Arafat shade canopy", Vector3(x, 4.0, z), Vector3(7.0, 0.22, 6.5), Color(0.83, 0.79, 0.67))
+            _add_box("Prayer mat", Vector3(x, 0.025, z + 4.0), Vector3(2.2, 0.05, 3.2), Color(0.38, 0.27, 0.18))
+
+func _build_muzdalifah_rest_area() -> void:
+    for row in range(4):
+        for col in range(6):
+            var x := 398.0 + float(col) * 7.0
+            var z := -12.0 + float(row) * 8.0
+            var mat_color := Color(0.43, 0.34, 0.25) if (row + col) % 2 == 0 else Color(0.61, 0.53, 0.41)
+            _add_box("Muzdalifah sleeping mat", Vector3(x, 0.035, z), Vector3(2.7, 0.07, 4.2), mat_color)
+            if col % 2 == 0:
+                _add_cylinder("Muzdalifah lantern base", Vector3(x + 2.0, 0.55, z), 0.16, 1.1, Color(0.28, 0.25, 0.20))
+
+func _build_jamarat_walkways() -> void:
+    _add_box("Jamarat approach deck", Vector3(170, 0.28, 10), Vector3(58, 0.42, 18), Color(0.63, 0.62, 0.57))
+    for side in [-1.0, 1.0]:
+        _add_box("Jamarat safety barrier", Vector3(170, 1.15, 19.2 * side), Vector3(58, 1.8, 0.45), Color(0.82, 0.81, 0.76))
+    for i in range(8):
+        var x := 145.0 + float(i) * 7.0
+        _add_box("Jamarat lane marking", Vector3(x, 0.51, 10), Vector3(0.12, 0.025, 16), Color(0.88, 0.77, 0.49))
 
 func _add_location_platform(label: String, pos: Vector3, color: Color) -> void:
     _add_box(label, pos, Vector3(82, 0.5, 82), color)
@@ -313,13 +345,15 @@ func _add_location_sign(caption: String, pos: Vector3) -> void:
     add_child(sign)
 
 func _add_tent(pos: Vector3) -> void:
-    var tent_body := _add_box("Mina tent", pos + Vector3(0, 1.35, 0), Vector3(6.2, 2.7, 5.8), Color(0.82, 0.84, 0.78))
-    var roof_left := _add_box("Tent roof panel", pos + Vector3(-1.55, 2.95, 0), Vector3(3.6, 0.22, 6.2), Color(0.83, 0.81, 0.73))
+    _add_box("Mina tent interior", pos + Vector3(0, 1.05, 0), Vector3(6.2, 2.1, 5.8), Color(0.57, 0.57, 0.50))
+    var roof_left := _add_box("Mina tent fabric roof", pos + Vector3(-1.55, 2.72, 0), Vector3(3.7, 0.20, 6.2), Color(0.88, 0.86, 0.78))
     roof_left.rotation.z = -0.48
-    var roof_right := _add_box("Tent roof panel", pos + Vector3(1.55, 2.95, 0), Vector3(3.6, 0.22, 6.2), Color(0.83, 0.81, 0.73))
+    var roof_right := _add_box("Mina tent fabric roof", pos + Vector3(1.55, 2.72, 0), Vector3(3.7, 0.20, 6.2), Color(0.82, 0.84, 0.77))
     roof_right.rotation.z = 0.48
-    _add_box("Tent green entrance trim", pos + Vector3(0, 1.2, 2.94), Vector3(2.2, 2.2, 0.08), Color(0.22, 0.36, 0.25))
-    tent_body.position.y = pos.y + 1.25
+    _add_box("Mina tent entrance", pos + Vector3(0, 1.0, 2.94), Vector3(2.35, 1.95, 0.10), Color(0.18, 0.32, 0.23))
+    _add_box("Mina tent sign strip", pos + Vector3(0, 2.12, 3.02), Vector3(2.2, 0.18, 0.12), Color(0.72, 0.55, 0.25))
+    for side in [-1.0, 1.0]:
+        _add_cylinder("Mina tent support", pos + Vector3(side * 2.75, 1.2, -2.4), 0.07, 2.4, Color(0.55, 0.51, 0.43))
 
 func _stage_spawn_position() -> Vector3:
     match stage_index:
