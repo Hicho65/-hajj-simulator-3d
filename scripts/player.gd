@@ -11,6 +11,7 @@ var camera: Camera3D
 var robe_node: MeshInstance3D
 var head_node: MeshInstance3D
 var arm_nodes: Array[MeshInstance3D] = []
+var leg_pivots: Array[Node3D] = []
 var walk_clock := 0.0
 var camera_yaw: float = 0.0
 @export var touch_camera_sensitivity: float = 0.006
@@ -74,17 +75,35 @@ func _ready() -> void:
     lower_fold.position = Vector3(0, 0.70, 0.28)
     add_child(lower_fold)
 
+    # Lower legs and feet remain visible below the wrapped cloth.
+    var leg_material := StandardMaterial3D.new()
+    leg_material.albedo_color = Color(0.43, 0.30, 0.22)
+    leg_material.roughness = 0.94
     var sandal_material := StandardMaterial3D.new()
     sandal_material.albedo_color = Color(0.24, 0.18, 0.13)
     sandal_material.roughness = 0.9
     for side in [-1.0, 1.0]:
+        var leg_pivot := Node3D.new()
+        leg_pivot.position = Vector3(side * 0.18, 0.52, 0.0)
+        add_child(leg_pivot)
+        leg_pivots.append(leg_pivot)
+
+        var lower_leg := MeshInstance3D.new()
+        var leg_mesh := CapsuleMesh.new()
+        leg_mesh.radius = 0.105
+        leg_mesh.height = 0.72
+        lower_leg.mesh = leg_mesh
+        lower_leg.material_override = leg_material
+        lower_leg.position.y = -0.27
+        leg_pivot.add_child(lower_leg)
+
         var sandal := MeshInstance3D.new()
         var sandal_mesh := BoxMesh.new()
         sandal_mesh.size = Vector3(0.25, 0.09, 0.40)
         sandal.mesh = sandal_mesh
         sandal.material_override = sandal_material
-        sandal.position = Vector3(side * 0.19, 0.10, 0.04)
-        add_child(sandal)
+        sandal.position = Vector3(0.0, -0.47, 0.07)
+        leg_pivot.add_child(sandal)
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
@@ -109,11 +128,15 @@ func _process(delta: float) -> void:
         var swing := sin(walk_clock) * 0.34
         for i in range(arm_nodes.size()):
             arm_nodes[i].rotation.x = swing * (1.0 if i == 0 else -1.0)
+        for i in range(leg_pivots.size()):
+            leg_pivots[i].rotation.x = -swing * (1.0 if i == 0 else -1.0)
         robe_node.position.y = 0.93 + absf(sin(walk_clock * 2.0)) * 0.035
         head_node.position.y = 1.82 + absf(sin(walk_clock * 2.0)) * 0.025
     else:
         for arm in arm_nodes:
             arm.rotation.x = move_toward(arm.rotation.x, 0.0, delta * 2.0)
+        for leg in leg_pivots:
+            leg.rotation.x = move_toward(leg.rotation.x, 0.0, delta * 2.0)
         robe_node.position.y = move_toward(robe_node.position.y, 0.93, delta * 0.12)
         head_node.position.y = move_toward(head_node.position.y, 1.82, delta * 0.12)
 
