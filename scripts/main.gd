@@ -31,6 +31,11 @@ var camera_buttons: Array[Button] = []
 var crowd_update_timer := 0.0
 var crowd_update_interval := 1.0 / 30.0
 var mobile_mode := false
+var jamarat_label: Label
+var jamarat_throw_button: Button
+var jamarat_target_index := 0
+var jamarat_throws := 0
+var jamarat_near_target := false
 
 var stages := [
     {"title":"1 · Ihram und Niyya","place":"Am Miqat – vor dem Eintritt nach Mekka","body":"Bereite dich vor dem Miqat vor, fasse die Absicht (Niyya) für deine Hadsch-Form und tritt in den Ihram ein. Beachte die Ihram-Regeln. Einzelheiten unterscheiden sich je nach Hadsch-Form."},
@@ -63,6 +68,7 @@ func _process(delta: float) -> void:
         _update_tawaf_tracker()
     else:
         _update_sai_tracker()
+    _update_jamarat_tracker()
     crowd_update_timer += delta
     if crowd_update_timer >= crowd_update_interval:
         var crowd_delta := minf(crowd_update_timer, 0.08)
@@ -336,10 +342,21 @@ func _build_hajj_locations() -> void:
     _add_location_sign("JAMARAT · STEINIGUNGSBEREICH", Vector3(170, 5.0, -24))
     _build_jamarat_walkways()
     for i in range(3):
-        var pillar := _add_cylinder("Jamarat marker", Vector3(158 + float(i) * 12.0, 2.0, 0), 1.0, 4.0, Color(0.86, 0.85, 0.80))
+    var jamarat_names := ["KLEINE JAMRA", "MITTLERE JAMRA", "JAMRAT AL-AQABA"]
+    for i in range(3):
+        var pillar_x := 158.0 + float(i) * 12.0
+        var pillar := _add_cylinder("Jamarat marker", Vector3(pillar_x, 2.0, 0), 1.0, 4.0, Color(0.86, 0.85, 0.80))
         pillar.scale.x = 1.35
         pillar.scale.z = 1.35
-        _add_box("Jamarat base", Vector3(158 + float(i) * 12.0, 0.2, 0), Vector3(4.0, 0.4, 4.0), Color(0.58, 0.56, 0.51))
+        _add_box("Jamarat base", Vector3(pillar_x, 0.2, 0), Vector3(4.0, 0.4, 4.0), Color(0.58, 0.56, 0.51))
+        var marker_label := Label3D.new()
+        marker_label.text = jamarat_names[i]
+        marker_label.font_size = 34
+        marker_label.pixel_size = 0.006
+        marker_label.position = Vector3(pillar_x, 5.2, -1.5)
+        marker_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        marker_label.modulate = Color(0.98, 0.86, 0.59)
+        add_child(marker_label)
 
 
 func _build_arafat_shade_area() -> void:
@@ -459,14 +476,16 @@ func _stage_spawn_position() -> Vector3:
             return Vector3(-140, 0.1, 12)
         1, 7:
             return Vector3(0, 0.1, 15)
-        2, 5:
+        2:
             return Vector3(140, 0.1, 25)
+        5:
+            return Vector3(182, 0.1, 9)
         3:
             return Vector3(280, 0.1, 12)
         4:
             return Vector3(420, 0.1, 12)
         6:
-            return Vector3(170, 0.1, 16)
+            return Vector3(158, 0.1, 9)
     return Vector3(0, 0.1, 15)
 
 func _move_to_stage_location() -> void:
@@ -602,6 +621,20 @@ func _build_interface() -> void:
     sai_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     sai_label.visible = false
     content.add_child(sai_label)
+
+    jamarat_label = Label.new()
+    jamarat_label.add_theme_font_size_override("font_size", 14)
+    jamarat_label.add_theme_color_override("font_color", Color(0.98, 0.78, 0.36))
+    jamarat_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    jamarat_label.visible = false
+    content.add_child(jamarat_label)
+    jamarat_throw_button = Button.new()
+    jamarat_throw_button.text = "Stein werfen"
+    _style_ui_button(jamarat_throw_button, true)
+    jamarat_throw_button.visible = false
+    jamarat_throw_button.disabled = true
+    jamarat_throw_button.pressed.connect(_perform_jamarat_throw)
+    content.add_child(jamarat_throw_button)
 
     var nav := HBoxContainer.new()
     content.add_child(nav)
@@ -835,6 +868,60 @@ func _update_sai_tracker() -> void:
         var target_name := "Al-Marwa" if sai_target_x > 0.0 else "As-Safa"
         sai_label.text = "Sa'i: %d/7 · Ziel: %s" % [sai_legs, target_name]
 
+
+func _reset_jamarat_tracker() -> void:
+    jamarat_target_index = 0
+    jamarat_throws = 0
+    jamarat_near_target = false
+    if jamarat_label != null:
+        if stage_index == 5:
+            jamarat_label.text = "Eid-Tag: Übe hier nur Jamrat al-Aqaba. Gehe nahe an die markierte Säule."
+        elif stage_index == 6:
+            jamarat_label.text = "Taschriq-Übung: Kleine, mittlere, dann Jamrat al-Aqaba – jeweils sieben Würfe."
+        jamarat_throw_button.disabled = true
+        jamarat_throw_button.text = "Gehe zur Ziel-Jamra"
+
+func _update_jamarat_tracker() -> void:
+    if jamarat_label == null or (stage_index != 5 and stage_index != 6):
+        return
+    if jamarat_target_index >= (1 if stage_index == 5 else 3):
+        jamarat_near_target = false
+        jamarat_throw_button.disabled = true
+        jamarat_throw_button.text = "Übung abgeschlossen"
+        return
+    var pillar_index := 2 if stage_index == 5 else jamarat_target_index
+    var target_x := 158.0 + float(pillar_index) * 12.0
+    var distance := Vector2(player.global_position.x - target_x, player.global_position.z).length()
+    jamarat_near_target = distance <= 5.8
+    var names := ["Kleine Jamra", "Mittlere Jamra", "Jamrat al-Aqaba"]
+    var target_name: String = names[pillar_index]
+    var total_throws := 7
+    if jamarat_near_target:
+        jamarat_throw_button.disabled = false
+        jamarat_throw_button.text = "Stein werfen"
+        jamarat_label.text = "%s: %d von 7 Würfen. Tippe auf „Stein werfen“." % [target_name, jamarat_throws]
+    else:
+        jamarat_throw_button.disabled = true
+        jamarat_throw_button.text = "Gehe zur Ziel-Jamra"
+        jamarat_label.text = "Ziel: %s · %d/7. Nähere dich der markierten Säule." % [target_name, jamarat_throws]
+
+func _perform_jamarat_throw() -> void:
+    if not jamarat_near_target or (stage_index != 5 and stage_index != 6):
+        return
+    jamarat_throws += 1
+    if jamarat_throws >= 7:
+        jamarat_throws = 0
+        jamarat_target_index += 1
+        var max_targets := 1 if stage_index == 5 else 3
+        if jamarat_target_index >= max_targets:
+            jamarat_label.text = "Lernübung abgeschlossen. Die tatsächlichen Zeiten und Regeln sind gesondert zu beachten."
+            jamarat_throw_button.text = "Abgeschlossen"
+            jamarat_throw_button.disabled = true
+            return
+        _update_jamarat_tracker()
+    else:
+        _update_jamarat_tracker()
+
 func _update_stage() -> void:
     var item: Dictionary = stages[stage_index]
     progress_label.text = "ABSCHNITT %d VON %d" % [stage_index+1,stages.size()]
@@ -850,6 +937,9 @@ func _update_stage() -> void:
     sai_mode_button.visible = (stage_index == 1)
     tawaf_mode_button.disabled = false
     sai_mode_button.disabled = false
+    jamarat_label.visible = (stage_index == 5 or stage_index == 6)
+    jamarat_throw_button.visible = (stage_index == 5 or stage_index == 6)
+    _reset_jamarat_tracker()
     _move_to_stage_location()
 
 func _next_stage() -> void:
