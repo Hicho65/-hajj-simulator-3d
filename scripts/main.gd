@@ -18,6 +18,13 @@ var tawaf_laps := 0
 var tawaf_angle_progress := 0.0
 var last_tawaf_angle := 0.0
 var tawaf_tracking_ready := false
+var sai_label: Label
+var practice_mode := "tawaf"
+var sai_legs := 0
+var sai_target_x := -17.0
+var sai_tracking_started := false
+var tawaf_mode_button: Button
+var sai_mode_button: Button
 
 var stages := [
     {"title":"1 · Ihram und Niyya","place":"Am Miqat – vor dem Eintritt nach Mekka","body":"Bereite dich vor dem Miqat vor, fasse die Absicht (Niyya) für deine Hadsch-Form und tritt in den Ihram ein. Beachte die Ihram-Regeln. Einzelheiten unterscheiden sich je nach Hadsch-Form."},
@@ -33,6 +40,7 @@ var stages := [
 func _ready() -> void:
     _build_world()
     _build_hajj_locations()
+    _build_sai_area()
     _build_waypoint()
     _build_player()
     _build_interface()
@@ -42,7 +50,10 @@ func _process(delta: float) -> void:
     if waypoint_node != null:
         waypoint_node.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.002) * 0.16
         waypoint_light.light_energy = 1.8 + sin(Time.get_ticks_msec() * 0.003) * 0.45
-    _update_tawaf_tracker()
+    if practice_mode == "tawaf":
+        _update_tawaf_tracker()
+    else:
+        _update_sai_tracker()
     for i in range(pilgrim_nodes.size()):
         pilgrim_angles[i] += delta * (0.12 if i % 2 == 0 else -0.10)
         var radius := 10.5 + float(i % 4) * 1.15
@@ -544,12 +555,33 @@ func _build_interface() -> void:
     stage_body.custom_minimum_size = Vector2(350,105)
     content.add_child(stage_body)
 
+    var practice_nav := HBoxContainer.new()
+    practice_nav.add_theme_constant_override("separation", 8)
+    content.add_child(practice_nav)
+    tawaf_mode_button = Button.new()
+    tawaf_mode_button.text = "Tawaf üben"
+    _style_ui_button(tawaf_mode_button, true)
+    tawaf_mode_button.pressed.connect(func(): _set_practice_mode("tawaf"))
+    practice_nav.add_child(tawaf_mode_button)
+    sai_mode_button = Button.new()
+    sai_mode_button.text = "Sa'i üben"
+    _style_ui_button(sai_mode_button, false)
+    sai_mode_button.pressed.connect(func(): _set_practice_mode("sai"))
+    practice_nav.add_child(sai_mode_button)
+
     tawaf_label = Label.new()
     tawaf_label.add_theme_font_size_override("font_size", 14)
     tawaf_label.add_theme_color_override("font_color", Color(0.98, 0.78, 0.36))
     tawaf_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     tawaf_label.visible = false
     content.add_child(tawaf_label)
+
+    sai_label = Label.new()
+    sai_label.add_theme_font_size_override("font_size", 14)
+    sai_label.add_theme_color_override("font_color", Color(0.64, 0.88, 0.72))
+    sai_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    sai_label.visible = false
+    content.add_child(sai_label)
 
     var nav := HBoxContainer.new()
     content.add_child(nav)
@@ -606,7 +638,7 @@ func _make_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, ac
 
 
 func _update_tawaf_tracker() -> void:
-    if tawaf_label == null:
+    if tawaf_label == null or practice_mode != "tawaf":
         return
     if stage_index != 1 and stage_index != 7:
         tawaf_label.visible = false
@@ -655,6 +687,83 @@ func _reset_tawaf_tracker() -> void:
     if tawaf_label != null:
         tawaf_label.text = "TAWAF-ÜBUNG: 0 von 7 Rundgängen"
 
+
+func _build_sai_area() -> void:
+    # Separate practice corridor representing the Safa–Marwa walkway.
+    _add_box("Sa'i marble corridor", Vector3(0, -0.02, 34), Vector3(39, 0.12, 8), Color(0.88, 0.87, 0.82))
+    _add_box("Sa'i central guide strip", Vector3(0, 0.055, 34), Vector3(28, 0.025, 0.10), Color(0.68, 0.57, 0.35))
+    for side in [-1.0, 1.0]:
+        for x in range(-16, 17, 8):
+            _add_cylinder("Sa'i arcade column", Vector3(float(x), 2.1, 34 + side * 5.2), 0.22, 4.2, Color(0.83, 0.80, 0.72))
+    _add_box("Safa marker platform", Vector3(-18, 0.16, 34), Vector3(3.2, 0.32, 8.8), Color(0.63, 0.57, 0.46))
+    _add_box("Marwa marker platform", Vector3(18, 0.16, 34), Vector3(3.2, 0.32, 8.8), Color(0.63, 0.57, 0.46))
+    _add_location_sign("AS-SAFA", Vector3(-18, 4.2, 29))
+    _add_location_sign("AL-MARWA", Vector3(18, 4.2, 29))
+    for x in [-4.0, 4.0]:
+        var green := _add_box("Sa'i green light zone", Vector3(x, 0.10, 34), Vector3(0.32, 0.035, 7.2), Color(0.20, 0.56, 0.31))
+        var glow := StandardMaterial3D.new()
+        glow.albedo_color = Color(0.20, 0.56, 0.31)
+        glow.emission_enabled = true
+        glow.emission = Color(0.10, 0.42, 0.18)
+        glow.emission_energy_multiplier = 0.6
+        green.material_override = glow
+
+func _set_practice_mode(mode: String) -> void:
+    if stage_index != 1 or player == null:
+        return
+    practice_mode = mode
+    _reset_tawaf_tracker()
+    _reset_sai_tracker()
+    tawaf_label.visible = (mode == "tawaf")
+    sai_label.visible = (mode == "sai")
+    tawaf_mode_button.disabled = (mode == "tawaf")
+    sai_mode_button.disabled = (mode == "sai")
+    if mode == "sai":
+        player.global_position = Vector3(-17, 0.1, 34)
+    else:
+        player.global_position = Vector3(0, 0.1, 15)
+    player.velocity = Vector3.ZERO
+
+func _reset_sai_tracker() -> void:
+    sai_legs = 0
+    sai_target_x = -17.0
+    sai_tracking_started = false
+    if sai_label != null:
+        sai_label.text = "SA'I-ÜBUNG: Starte bei As-Safa."
+
+func _update_sai_tracker() -> void:
+    if sai_label == null or practice_mode != "sai":
+        return
+    if stage_index != 1 or player == null:
+        sai_label.visible = false
+        return
+    sai_label.visible = true
+    var distance_to_target := absf(player.global_position.x - sai_target_x)
+    var lane_distance := absf(player.global_position.z - 34.0)
+    if lane_distance > 5.0:
+        sai_label.text = "Bleib auf dem markierten Weg zwischen As-Safa und Al-Marwa."
+        return
+    if not sai_tracking_started:
+        if absf(player.global_position.x + 17.0) <= 2.8:
+            sai_tracking_started = true
+            sai_target_x = 17.0
+            sai_label.text = "Start bei As-Safa. Gehe jetzt zu Al-Marwa."
+        else:
+            sai_label.text = "Gehe zum Startpunkt As-Safa."
+        return
+    if distance_to_target <= 2.8:
+        sai_legs += 1
+        if sai_legs >= 7:
+            sai_label.text = "ÜBUNG ABGESCHLOSSEN: 7 von 7 Wegstrecken. Ende bei Al-Marwa."
+            sai_tracking_started = false
+            return
+        sai_target_x = -17.0 if sai_target_x > 0.0 else 17.0
+        var target_name := "As-Safa" if sai_target_x < 0.0 else "Al-Marwa"
+        sai_label.text = "Sa'i: %d/7 Wegstrecken. Weiter zu %s." % [sai_legs, target_name]
+    else:
+        var target_name := "Al-Marwa" if sai_target_x > 0.0 else "As-Safa"
+        sai_label.text = "Sa'i: %d/7 · Ziel: %s" % [sai_legs, target_name]
+
 func _update_stage() -> void:
     var item: Dictionary = stages[stage_index]
     progress_label.text = "ABSCHNITT %d VON %d" % [stage_index+1,stages.size()]
@@ -662,7 +771,14 @@ func _update_stage() -> void:
     place_label.text = "Ort: " + item["place"]
     stage_body.text = item["body"]
     _reset_tawaf_tracker()
+    _reset_sai_tracker()
+    practice_mode = "tawaf"
     tawaf_label.visible = (stage_index == 1 or stage_index == 7)
+    sai_label.visible = false
+    tawaf_mode_button.visible = (stage_index == 1)
+    sai_mode_button.visible = (stage_index == 1)
+    tawaf_mode_button.disabled = false
+    sai_mode_button.disabled = false
     _move_to_stage_location()
 
 func _next_stage() -> void:
