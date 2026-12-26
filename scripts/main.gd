@@ -460,8 +460,8 @@ func _move_to_stage_location() -> void:
         waypoint_node.position = _stage_spawn_position() + Vector3(0, 0, -8)
     player.velocity = Vector3.ZERO
     if player.camera != null:
-        player.camera.global_position = player.global_position + Vector3(0, 5.4, 9.2)
-        player.camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+        player.camera.global_position = player.global_position + Vector3(0, player.camera_height, player.camera_distance)
+        player.camera.look_at(player.global_position + Vector3(0, 1.15, 0), Vector3.UP)
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
@@ -607,6 +607,23 @@ func _build_interface() -> void:
     _make_touch_button(layer,"▼",Vector2(-150,-75),"move_back")
     _make_touch_button(layer,"◀",Vector2(-265,-75),"move_left")
     _make_touch_button(layer,"▶",Vector2(-35,-75),"move_right")
+    _make_camera_button(layer, "−", Vector2(22, -102), -0.8)
+    _make_camera_button(layer, "+", Vector2(112, -102), 0.8)
+
+
+func _make_camera_button(layer: CanvasLayer, caption: String, offset: Vector2, zoom_amount: float) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size = Vector2(72, 64)
+    button.position = offset
+    button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+    button.add_theme_font_size_override("font_size", 25)
+    _style_ui_button(button, false)
+    button.pressed.connect(func():
+        if player != null:
+            player.zoom_camera(zoom_amount)
+    )
+    layer.add_child(button)
 
 func _style_ui_button(button: Button, highlighted: bool) -> void:
     var normal := StyleBoxFlat.new()
