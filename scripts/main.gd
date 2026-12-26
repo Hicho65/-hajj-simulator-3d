@@ -93,6 +93,7 @@ func _build_world() -> void:
             _add_box("Distant building", Vector3(x*17.0,h*0.5-0.4,z*17.0), Vector3(8,h,8), Color(0.72,0.65,0.54))
 
     _build_courtyard_details()
+    _build_haram_architecture()
 
     for i in range(44):
         var angle := TAU * float(i) / 44.0
@@ -103,7 +104,9 @@ func _build_world() -> void:
         capsule.height = 1.5
         pilgrim.mesh = capsule
         var mat := StandardMaterial3D.new()
-        mat.albedo_color = Color(0.92,0.91,0.85) if i % 3 != 0 else Color(0.3,0.42,0.58)
+        var robe_colors := [Color(0.91,0.89,0.82), Color(0.24,0.34,0.42), Color(0.48,0.28,0.19), Color(0.76,0.76,0.69), Color(0.32,0.39,0.27), Color(0.62,0.48,0.34)]
+        mat.albedo_color = robe_colors[i % robe_colors.size()]
+        mat.roughness = 0.96
         pilgrim.material_override = mat
         pilgrim.position = Vector3(cos(angle)*radius,0.78,sin(angle)*radius)
         add_child(pilgrim)
@@ -147,6 +150,57 @@ func _add_palm(center: Vector3) -> void:
         leaf.rotation.z = -0.72
         leaf.rotation.y = -angle
         add_child(leaf)
+
+
+func _build_haram_architecture() -> void:
+    # A richer architectural silhouette around the courtyard.
+    var stone := Color(0.76, 0.72, 0.63)
+    var shadow_stone := Color(0.43, 0.42, 0.38)
+    var gold := Color(0.67, 0.46, 0.16)
+
+    # Repeated bays create a deeper, more recognisable arcade.
+    for side in [-1.0, 1.0]:
+        for i in range(9):
+            var z := -32.0 + float(i) * 8.0
+            var x := side * 39.0
+            _add_cylinder("Haram outer arcade column", Vector3(x, 3.2, z), 0.62, 6.4, stone)
+            _add_cylinder("Column capital", Vector3(x, 6.25, z), 0.82, 0.42, gold)
+            _add_box("Arcade shadow bay", Vector3(x - side * 0.9, 7.0, z), Vector3(1.0, 0.45, 7.4), shadow_stone)
+            _add_box("Arcade upper cornice", Vector3(x - side * 0.9, 7.55, z), Vector3(1.4, 0.22, 7.8), gold)
+
+    # Four landmark minarets with balconies and warm stone caps.
+    for sx in [-1.0, 1.0]:
+        for sz in [-1.0, 1.0]:
+            var base := Vector3(sx * 42.0, 0.0, sz * 42.0)
+            _add_box("Minaret square base", base + Vector3(0, 1.0, 0), Vector3(4.2, 2.0, 4.2), shadow_stone)
+            _add_cylinder("Minaret shaft lower", base + Vector3(0, 9.0, 0), 1.25, 14.0, stone)
+            _add_cylinder("Minaret balcony", base + Vector3(0, 16.2, 0), 2.0, 0.65, gold)
+            _add_cylinder("Minaret shaft upper", base + Vector3(0, 22.0, 0), 0.82, 11.0, stone)
+            _add_cylinder("Minaret crown ring", base + Vector3(0, 27.5, 0), 1.25, 0.5, gold)
+            _add_cylinder("Minaret pointed cap", base + Vector3(0, 29.0, 0), 0.72, 2.7, shadow_stone)
+            _add_cylinder("Minaret finial", base + Vector3(0, 30.8, 0), 0.12, 1.2, gold)
+
+    # Low, layered domes on the outer roofline.
+    for i in range(8):
+        var x := -28.0 + float(i) * 8.0
+        var dome := MeshInstance3D.new()
+        var dome_mesh := SphereMesh.new()
+        dome_mesh.radius = 1.0
+        dome_mesh.height = 1.5
+        dome.mesh = dome_mesh
+        dome.scale = Vector3(2.2, 1.5, 2.2)
+        dome.position = Vector3(x, 8.4, -39.0)
+        var dome_mat := StandardMaterial3D.new()
+        dome_mat.albedo_color = Color(0.66, 0.68, 0.64)
+        dome_mat.roughness = 0.72
+        dome.material_override = dome_mat
+        add_child(dome)
+        _add_cylinder("Dome gold finial", Vector3(x, 9.8, -39.0), 0.09, 0.65, gold)
+
+    # Coloured guide strips make the large learning areas easier to read.
+    for j in range(7):
+        var z := -24.0 + float(j) * 8.0
+        _add_box("Courtyard wayfinding inlay", Vector3(0, -0.015, z), Vector3(30, 0.025, 0.055), Color(0.52, 0.43, 0.29))
 
 func _build_hajj_locations() -> void:
     # Separate, walkable learning areas. The player is moved to the matching place
