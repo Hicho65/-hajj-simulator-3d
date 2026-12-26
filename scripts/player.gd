@@ -119,7 +119,8 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-    var direction := Vector3(input_dir.x, 0, input_dir.y).normalized()
+    # Movement stays relative to the camera, so touch controls remain intuitive after swiping to rotate the view.
+    var direction := Vector3(input_dir.x, 0, input_dir.y).rotated(Vector3.UP, camera_yaw).normalized()
     if direction.length() > 0.01:
         velocity.x = move_toward(velocity.x, direction.x * move_speed, acceleration * delta)
         velocity.z = move_toward(velocity.z, direction.z * move_speed, acceleration * delta)
