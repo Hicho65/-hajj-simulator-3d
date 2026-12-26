@@ -7,27 +7,49 @@ extends CharacterBody3D
 var camera: Camera3D
 
 func _ready() -> void:
-    var body_mesh := MeshInstance3D.new()
-    var capsule := CapsuleMesh.new()
-    capsule.radius = 0.38
-    capsule.height = 1.65
-    body_mesh.mesh = capsule
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.88, 0.84, 0.73)
-    body_mesh.material_override = material
-    body_mesh.position.y = 0.88
-    add_child(body_mesh)
+    var robe_material := StandardMaterial3D.new()
+    robe_material.albedo_color = Color(0.91, 0.89, 0.82)
+    robe_material.roughness = 0.95
+
+    var robe := MeshInstance3D.new()
+    var robe_mesh := CapsuleMesh.new()
+    robe_mesh.radius = 0.34
+    robe_mesh.height = 1.48
+    robe.mesh = robe_mesh
+    robe.material_override = robe_material
+    robe.position.y = 0.93
+    add_child(robe)
+
+    var head := MeshInstance3D.new()
+    var head_mesh := SphereMesh.new()
+    head_mesh.radius = 0.22
+    head_mesh.height = 0.44
+    head.mesh = head_mesh
+    head.material_override = robe_material
+    head.position = Vector3(0, 1.82, 0)
+    add_child(head)
+
+    for side in [-1.0, 1.0]:
+        var arm := MeshInstance3D.new()
+        var arm_mesh := CapsuleMesh.new()
+        arm_mesh.radius = 0.115
+        arm_mesh.height = 0.72
+        arm.mesh = arm_mesh
+        arm.material_override = robe_material
+        arm.position = Vector3(side * 0.39, 1.02, 0)
+        arm.rotation.z = side * -0.12
+        add_child(arm)
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
-    shape.radius = 0.38
-    shape.height = 1.75
+    shape.radius = 0.36
+    shape.height = 1.95
     collision.shape = shape
-    collision.position.y = 0.88
+    collision.position.y = 0.98
     add_child(collision)
 
     camera = Camera3D.new()
-    camera.position = Vector3(0, 5.0, 8.5)
+    camera.position = Vector3(0, 5.4, 9.2)
     camera.current = true
     add_child(camera)
     camera.look_at(global_position + Vector3(0, 1.0, 0), Vector3.UP)
@@ -50,5 +72,5 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
     if camera:
-        camera.global_position = camera.global_position.lerp(global_position + Vector3(0, 5.0, 8.5), 5.0 * delta)
+        camera.global_position = camera.global_position.lerp(global_position + Vector3(0, 5.4, 9.2), 4.0 * delta)
         camera.look_at(global_position + Vector3(0, 1.0, 0), Vector3.UP)
