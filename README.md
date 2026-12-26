@@ -4,7 +4,7 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 
 ## Aktueller Stand
 - Third-Person-Figur mit flüssigerer Kameranachführung, einstellbarem Zoom und größenangepasster Touch-Steuerung.
-- Für Handy-Querformat vorbereitet: HUD und Touch-Steuerung passen ihre Größe und Position an die Bildschirmbreite an; Android-Orientierung ist auf Landscape gesetzt.
+- Für Handy-Querformat vorbereitet: HUD und Touch-Steuerung passen ihre Größe und Position an die Bildschirmbreite an; Android-Orientierung ist auf Landscape gesetzt (Querformat).
 - Mobile Performance-Variante: weniger gleichzeitig dargestellte Pilger, gedrosselte Crowd-Animation und deaktivierte Schatten der Crowd; dynamische Sonnenschatten werden auf Mobilgeräten abgeschaltet.
 - Vereinfachter Haram-Innenhof mit Kaaba, Arkaden, Kuppeln, Minaretten, Marmordetails und Palmen.
 - Bewegte Pilgerfiguren mit unterschiedlichen Gewandfarben.
@@ -24,7 +24,7 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 
 ## Steuerung
 - Windows: WASD oder Pfeiltasten.
-- Touch: Richtungstasten unten rechts; Kamera-Zoom über −/+ unten links.
+- Touch: große Richtungstasten unten rechts gedrückt halten; Kamera durch horizontales Wischen im freien Spielbereich drehen; Zoom über −/+ unten links. Das Spiel startet im Querformat.
 - Windows: Mausrad oder Q/E zum Heraus- und Heranzoomen.
 - Die Schaltflächen **Zurück** und **Nächster Schritt** wechseln zwischen den Lernabschnitten.
 
