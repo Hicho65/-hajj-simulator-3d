@@ -3,7 +3,7 @@
 Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befindet sich in aktiver Entwicklung.
 
 ## Aktueller Stand
-- Third-Person-Figur mit einfacher Gehbewegung und mobiler Touch-Steuerung.
+- Third-Person-Figur mit flüssigerer Kameranachführung, einstellbarem Zoom und mobiler Touch-Steuerung.
 - Vereinfachter Haram-Innenhof mit Kaaba, Arkaden, Kuppeln, Minaretten, Marmordetails und Palmen.
 - Bewegte Pilgerfiguren mit unterschiedlichen Gewandfarben.
 - Separate Lernbereiche für Miqat, Mina, Arafat, Muzdalifa und Jamarat.
@@ -21,7 +21,8 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 
 ## Steuerung
 - Windows: WASD oder Pfeiltasten.
-- Touch: Richtungstasten unten rechts.
+- Touch: Richtungstasten unten rechts; Kamera-Zoom über −/+ unten links.
+- Windows: Mausrad oder Q/E zum Heraus- und Heranzoomen.
 - Die Schaltflächen **Zurück** und **Nächster Schritt** wechseln zwischen den Lernabschnitten.
 
 ## Wichtiger Hinweis
