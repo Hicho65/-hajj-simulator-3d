@@ -11,6 +11,7 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 - Acht Hadsch-Abschnitte mit erklärenden Texten und Ortswechseln.
 - Beweglicher, beleuchteter Wegpunkt für den aktuellen Lernort.
 - Erste Tawaf-Übungsmechanik mit Rundenzähler bis sieben vollständige Umkreisungen (noch ein Prototyp, kein religiöser Nachweis).
+- Sa'i-Übungsmechanik mit markierter Strecke zwischen As-Safa und Al-Marwa und Zähler für sieben Wegstrecken (Prototyp).
 - Zusätzliche goldene Details am Kaaba-Türbereich und an den Ecken.
 
 ## Starten
