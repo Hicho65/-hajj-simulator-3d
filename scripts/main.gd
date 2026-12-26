@@ -170,6 +170,7 @@ func _build_world() -> void:
     _build_tawaf_floor_inlays()
     _build_courtyard_details()
     _build_haram_architecture()
+    _build_haram_lighting_details()
 
     var crowd_count := 28 if mobile_mode else 52
     for i in range(crowd_count):
@@ -401,6 +402,48 @@ func _build_haram_architecture() -> void:
     for j in range(7):
         var z := -24.0 + float(j) * 8.0
         _add_box("Courtyard wayfinding inlay", Vector3(0, -0.015, z), Vector3(30, 0.025, 0.055), Color(0.52, 0.43, 0.29))
+
+
+
+func _build_haram_lighting_details() -> void:
+    # Warm architectural lanterns add scale and readable detail without
+    # adding expensive real-time point lights to the mobile scene.
+    var gold_mat := StandardMaterial3D.new()
+    gold_mat.albedo_color = Color(0.62, 0.43, 0.17)
+    gold_mat.metallic = 0.68
+    gold_mat.roughness = 0.32
+
+    var glow_mat := StandardMaterial3D.new()
+    glow_mat.albedo_color = Color(1.0, 0.72, 0.34)
+    glow_mat.emission_enabled = true
+    glow_mat.emission = Color(1.0, 0.48, 0.16)
+    glow_mat.emission_energy_multiplier = 1.15
+    glow_mat.roughness = 0.28
+
+    for side in [-1.0, 1.0]:
+        for i in range(8):
+            var z := -28.0 + float(i) * 8.0
+            var x: float = side * 37.75
+            _add_box("Haram lantern gold frame", Vector3(x, 4.25, z), Vector3(0.34, 0.72, 0.42), Color(0.48, 0.34, 0.17))
+            _add_box("Haram lantern warm glass", Vector3(x - side * 0.19, 4.25, z), Vector3(0.055, 0.43, 0.25), Color(1.0, 0.69, 0.31))
+            _add_box("Haram lantern top cap", Vector3(x, 4.66, z), Vector3(0.46, 0.10, 0.52), Color(0.67, 0.48, 0.20))
+            _add_box("Haram lantern lower cap", Vector3(x, 3.84, z), Vector3(0.42, 0.09, 0.48), Color(0.67, 0.48, 0.20))
+
+    # Layered bases and shaft bands make the arcade columns feel less like
+    # plain cylinders when viewed from the courtyard.
+    for side in [-1.0, 1.0]:
+        for i in range(9):
+            var z := -32.0 + float(i) * 8.0
+            var x: float = float(side) * 39.0
+            _add_cylinder("Arcade column foot", Vector3(x, 0.42, z), 0.88, 0.34, Color(0.66, 0.62, 0.54))
+            _add_cylinder("Arcade column lower band", Vector3(x, 1.02, z), 0.69, 0.16, Color(0.83, 0.79, 0.70))
+            _add_cylinder("Arcade column upper band", Vector3(x, 5.35, z), 0.69, 0.16, Color(0.83, 0.79, 0.70))
+
+    # Fine perimeter inlays visually frame the open marble courtyard.
+    var inlay_color := Color(0.62, 0.47, 0.25)
+    for edge in [-1.0, 1.0]:
+        _add_box("Outer marble border inlay", Vector3(0, -0.012, edge * 37.0), Vector3(76.0, 0.025, 0.07), inlay_color)
+        _add_box("Outer marble border inlay", Vector3(edge * 37.0, -0.012, 0), Vector3(0.07, 0.025, 76.0), inlay_color)
 
 func _build_hajj_locations() -> void:
     # Separate, walkable learning areas. The player is moved to the matching place
