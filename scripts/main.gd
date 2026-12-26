@@ -33,6 +33,7 @@ var touch_buttons: Array[Button] = []
 var camera_buttons: Array[Button] = []
 var crowd_update_timer := 0.0
 var crowd_update_interval := 1.0 / 30.0
+var crowd_ring_size := 13
 var mobile_mode := false
 var jamarat_label: Label
 var jamarat_throw_button: Button
@@ -80,7 +81,7 @@ func _process(delta: float) -> void:
             var orbit_speed := 0.10 + float(i % 5) * 0.012
             var direction := 1.0 if i % 3 != 0 else -1.0
             pilgrim_angles[i] += crowd_delta * orbit_speed * direction
-            var ring_index := int(i / 12) % 4
+            var ring_index := int(i / crowd_ring_size)
             var radius := 10.0 + float(ring_index) * 1.35
             var angle: float = pilgrim_angles[i]
             var walk_phase := Time.get_ticks_msec() * 0.006 + pilgrim_phases[i]
@@ -173,9 +174,11 @@ func _build_world() -> void:
     _build_haram_lighting_details()
 
     var crowd_count := 28 if mobile_mode else 52
+    crowd_ring_size = int(ceil(float(crowd_count) / 4.0))
     for i in range(crowd_count):
-        var angle := TAU * float(i) / float(crowd_count)
-        var ring_index := int(i / 12) % 4
+        var ring_index := int(i / crowd_ring_size)
+        var position_in_ring := i % crowd_ring_size
+        var angle := TAU * float(position_in_ring) / float(crowd_ring_size) + float(ring_index) * 0.11
         var radius := 10.0 + float(ring_index) * 1.35
         var pilgrim := _create_crowd_pilgrim(i)
         pilgrim.position = Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
