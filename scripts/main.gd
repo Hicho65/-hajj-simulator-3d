@@ -86,7 +86,7 @@ func _process(delta: float) -> void:
             var bob := sin(Time.get_ticks_msec() * 0.003 + pilgrim_phases[i]) * 0.035
             var pilgrim := pilgrim_nodes[i]
             pilgrim.position = Vector3(cos(angle) * radius, pilgrim_base_heights[i] + bob, sin(angle) * radius)
-            pilgrim.rotation.y = -angle + (PI * 0.5 if direction > 0.0 else -PI * 0.5)
+            pilgrim.rotation.y = angle + (PI * 0.5 if direction > 0.0 else -PI * 0.5)
 
 func _build_world() -> void:
     var world_env := WorldEnvironment.new()
@@ -169,7 +169,7 @@ func _build_world() -> void:
         var radius := 10.0 + float(ring_index) * 1.35
         var pilgrim := _create_crowd_pilgrim(i)
         pilgrim.position = Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
-        pilgrim.rotation.y = -angle + PI * 0.5
+        pilgrim.rotation.y = angle + PI * 0.5
         add_child(pilgrim)
         pilgrim_nodes.append(pilgrim)
         pilgrim_angles.append(angle)
