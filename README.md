@@ -14,6 +14,7 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 - Beweglicher, beleuchteter Wegpunkt für den aktuellen Lernort.
 - Erste Tawaf-Übungsmechanik mit Rundenzähler bis sieben vollständige Umkreisungen (noch ein Prototyp, kein religiöser Nachweis).
 - Sa'i-Übungsmechanik mit markierter Strecke zwischen As-Safa und Al-Marwa und Zähler für sieben Wegstrecken (Prototyp).
+- Jamarat-Lernübung: Am Eid-Abschnitt wird Jamrat al-Aqaba separat geübt; im Taschriq-Abschnitt folgt eine vereinfachte Übungssequenz an den drei markierten Säulen mit je sieben simulierten Würfen. Näheprüfung und Touch-Schaltfläche sind eingebaut; dies ist keine religiöse Anleitung oder Bestätigung einer gültigen Handlung.
 - Zusätzliche goldene Details am Kaaba-Türbereich und an den Ecken.
 
 ## Starten
@@ -28,7 +29,7 @@ Ein deutschsprachiger 3D-Lernsimulator für die Hadsch-Reise. Das Projekt befind
 - Die Schaltflächen **Zurück** und **Nächster Schritt** wechseln zwischen den Lernabschnitten.
 
 ## Wichtiger Hinweis
-Dies ist weiterhin ein technischer und visueller Prototyp, noch kein fertiges Spiel. Die 3D-Modelle sind überwiegend prozedural erzeugte Platzhalter. Die Hadsch-Abläufe unterscheiden sich je nach Hadsch-Form, Rechtsschule und persönlicher Situation. Religiöse Inhalte müssen vor einer Veröffentlichung anhand qualifizierter Quellen geprüft werden. Der Simulator ersetzt keine Gelehrtenberatung oder offizielle Reiseanweisungen.
+Dies ist weiterhin ein technischer und visueller Prototyp, noch kein fertiges Spiel. Die 3D-Modelle sind überwiegend prozedural erzeugte Platzhalter. Die Jamarat-Reihenfolge und Darstellung sind didaktisch vereinfacht und müssen vor Veröffentlichung fachlich geprüft werden. Die Hadsch-Abläufe unterscheiden sich je nach Hadsch-Form, Rechtsschule und persönlicher Situation. Religiöse Inhalte müssen vor einer Veröffentlichung anhand qualifizierter Quellen geprüft werden. Der Simulator ersetzt keine Gelehrtenberatung oder offizielle Reiseanweisungen.
 
 ## Handy-Unterstützung
 Die Bedienoberfläche ist für Touch und Querformat vorbereitet. Zusätzlich erkennt das Spiel Mobilgeräte und nutzt dort eine leichtere Crowd-/Schatten-Konfiguration. Es gibt noch keinen fertigen Android-APK/AAB-Build und keine Geräteprüfung; die tatsächliche Bildrate muss auf dem Zielgerät gemessen werden. Dafür müssen in Godot Android-Exportvorlagen eingerichtet, ein Exportprofil erstellt und das Spiel auf mehreren Bildschirmgrößen getestet werden.
