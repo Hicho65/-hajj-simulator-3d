@@ -13,6 +13,7 @@ var head_node: MeshInstance3D
 var arm_nodes: Array[MeshInstance3D] = []
 var leg_pivots: Array[Node3D] = []
 var walk_clock := 0.0
+var stick_input := Vector2.ZERO
 var camera_yaw: float = 0.0
 @export var touch_camera_sensitivity: float = 0.006
 
@@ -24,6 +25,8 @@ func _ready() -> void:
     robe_node = MeshInstance3D.new()
     var robe := robe_node
     var robe_mesh := CapsuleMesh.new()
+    robe_mesh.radial_segments = 16
+    robe_mesh.rings = 8
     robe_mesh.radius = 0.34
     robe_mesh.height = 1.48
     robe.mesh = robe_mesh
@@ -34,6 +37,8 @@ func _ready() -> void:
     head_node = MeshInstance3D.new()
     var head := head_node
     var head_mesh := SphereMesh.new()
+    head_mesh.radial_segments = 16
+    head_mesh.rings = 8
     head_mesh.radius = 0.22
     head_mesh.height = 0.44
     head.mesh = head_mesh
@@ -47,6 +52,8 @@ func _ready() -> void:
     for side in [-1.0, 1.0]:
         var arm := MeshInstance3D.new()
         var arm_mesh := CapsuleMesh.new()
+        arm_mesh.radial_segments = 16
+        arm_mesh.rings = 8
         arm_mesh.radius = 0.115
         arm_mesh.height = 0.72
         arm.mesh = arm_mesh
@@ -90,6 +97,8 @@ func _ready() -> void:
 
         var lower_leg := MeshInstance3D.new()
         var leg_mesh := CapsuleMesh.new()
+        leg_mesh.radial_segments = 16
+        leg_mesh.rings = 8
         leg_mesh.radius = 0.105
         leg_mesh.height = 0.72
         lower_leg.mesh = leg_mesh
@@ -114,7 +123,8 @@ func _ready() -> void:
     add_child(collision)
 
     camera = Camera3D.new()
-    camera.position = _camera_offset()
+    camera.top_level = true
+    camera.position = global_position + _camera_offset()
     camera.fov = 68.0
     camera.current = true
     camera.near = 0.08
@@ -142,8 +152,10 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+    if stick_input.length_squared() > input_dir.length_squared():
+        input_dir = stick_input
     # Movement stays relative to the camera, so touch controls remain intuitive after swiping to rotate the view.
-    var direction := Vector3(input_dir.x, 0, input_dir.y).rotated(Vector3.UP, camera_yaw).normalized()
+    var direction := Vector3(input_dir.x, 0, input_dir.y).rotated(Vector3.UP, camera_yaw)
     if direction.length() > 0.01:
         velocity.x = move_toward(velocity.x, direction.x * move_speed, acceleration * delta)
         velocity.z = move_toward(velocity.z, direction.z * move_speed, acceleration * delta)
@@ -172,7 +184,7 @@ func zoom_camera(amount: float) -> void:
     camera_height = clampf(camera_height + amount * 0.42, 2.8, 6.0)
 
 func _unhandled_input(event: InputEvent) -> void:
-    if event is InputEventScreenDrag:
+    if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
         camera_yaw -= event.relative.x * touch_camera_sensitivity
     elif event is InputEventMouseButton and event.pressed:
         if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -184,3 +196,4 @@ func _unhandled_input(event: InputEvent) -> void:
             zoom_camera(-0.7)
         elif event.keycode == KEY_E:
             zoom_camera(0.7)
+

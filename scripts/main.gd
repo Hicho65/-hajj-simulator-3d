@@ -29,7 +29,13 @@ var tawaf_mode_button: Button
 var sai_mode_button: Button
 var interface_panel: PanelContainer
 var interface_toggle_button: Button
-var touch_buttons: Array[Button] = []
+var stick: Control
+var stick_finger := -1
+var look_finger := -1
+var status: Label
+var quick_throw: Button
+const STICK_RADIUS := 88.0
+const JAMARAT_X := 560.0
 var camera_buttons: Array[Button] = []
 var crowd_update_timer := 0.0
 var crowd_update_interval := 1.0 / 30.0
@@ -53,7 +59,7 @@ var stages := [
 ]
 
 func _ready() -> void:
-    mobile_mode = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+    mobile_mode = "--touch" in OS.get_cmdline_user_args() or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
     if mobile_mode:
         crowd_update_interval = 1.0 / 24.0
     _build_world()
@@ -73,15 +79,18 @@ func _process(delta: float) -> void:
     else:
         _update_sai_tracker()
     _update_jamarat_tracker()
+    if player.global_position.y < -3.0:
+        _move_to_stage_location()
+    _update_guidance()
+    if stage_index != 1 and stage_index != 7:
+        return
     crowd_update_timer += delta
     if crowd_update_timer >= crowd_update_interval:
         var crowd_delta := minf(crowd_update_timer, 0.08)
         crowd_update_timer = 0.0
         for i in range(pilgrim_nodes.size()):
-            var orbit_speed := 0.10 + float(i % 5) * 0.012
-            var direction := 1.0 if i % 3 != 0 else -1.0
-            pilgrim_angles[i] += crowd_delta * orbit_speed * direction
             var ring_index := int(i / crowd_ring_size)
+            pilgrim_angles[i] -= crowd_delta * (0.14 - ring_index * 0.008)
             var radius := 10.0 + float(ring_index) * 1.35
             var angle: float = pilgrim_angles[i]
             var walk_phase := Time.get_ticks_msec() * 0.006 + pilgrim_phases[i]
@@ -89,7 +98,7 @@ func _process(delta: float) -> void:
             var arm_swing := sin(walk_phase) * 0.34
             var pilgrim := pilgrim_nodes[i]
             pilgrim.position = Vector3(cos(angle) * radius, pilgrim_base_heights[i] + bob, sin(angle) * radius)
-            pilgrim.rotation.y = angle + (PI * 0.5 if direction > 0.0 else -PI * 0.5)
+            pilgrim.rotation.y = PI - angle
             if pilgrim.get_child_count() >= 4:
                 var left_arm := pilgrim.get_child(2) as MeshInstance3D
                 var right_arm := pilgrim.get_child(3) as MeshInstance3D
@@ -97,6 +106,45 @@ func _process(delta: float) -> void:
                 right_arm.rotation.x = -arm_swing
                 var body := pilgrim.get_child(0) as MeshInstance3D
                 body.rotation.z = sin(walk_phase * 0.5) * 0.025
+
+# A shared arch with a narrow ochre border, stone spandrels and a recessed soffit.
+func _arch_mesh() -> ArrayMesh:
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in range(24):
+        var a := PI * i / 24.0
+        var b := PI * (i + 1) / 24.0
+        var p := Vector3(cos(a), sin(a), 0)
+        var q := Vector3(cos(b), sin(b), 0)
+        var u := Vector3(p.x, p.y * 0.84, 0)
+        var v := Vector3(q.x, q.y * 0.84, 0)
+        var front := Vector3(0, 0, 0.28)
+        _quad(surface, u - front, v - front, v + front, u + front, Color("9c886c"))
+        for side in [-1, 1]:
+            var face := front * float(side)
+            var outer_p := p + face
+            var outer_q := q + face
+            _quad(surface, u + face, v + face, outer_q, outer_p, Color("bd9554") if i % 2 == 0 else Color("e6c58e"))
+            _quad(surface, outer_p, outer_q, Vector3(q.x, 1.1, face.z), Vector3(p.x, 1.1, face.z), Color("e6dbc4"))
+    surface.generate_normals()
+    var mat := StandardMaterial3D.new()
+    mat.vertex_color_use_as_albedo = true
+    mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+    surface.set_material(mat)
+    return surface.commit()
+
+func _quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color) -> void:
+    surface.set_color(tint)
+    for point in [a, b, c, a, c, d]:
+        surface.add_vertex(point)
+
+func _arch(mesh: ArrayMesh, center: Vector3, yaw: float, half_width: float, height: float) -> void:
+    var arch := MeshInstance3D.new()
+    arch.mesh = mesh
+    arch.position = center
+    arch.rotation.y = yaw
+    arch.scale = Vector3(half_width, height, 1.0)
+    add_child(arch)
 
 func _build_world() -> void:
     var world_env := WorldEnvironment.new()
@@ -133,6 +181,7 @@ func _build_world() -> void:
     ground_collision.shape = ground_shape
     ground_body.add_child(ground_collision)
     add_child(ground_body)
+    _solid(Vector3(0, 3.2, 0), Vector3(7.96, 6.4, 7.96))
     _add_box("Kaaba base", Vector3(0,0.12,0), Vector3(7.9,0.24,7.9), Color(0.65,0.63,0.58))
     _add_box("Kaaba", Vector3(0,3.2,0), Vector3(7.5,6.4,7.5), Color(0.055,0.055,0.06))
     _add_box("Kaaba gold band", Vector3(0,5.35,0), Vector3(7.58,0.34,7.58), Color(0.78,0.57,0.16))
@@ -146,19 +195,23 @@ func _build_world() -> void:
         for sz in [-1.0, 1.0]:
             _add_box("Kaaba gold corner detail", Vector3(sx * 3.77,3.2,sz * 3.77), Vector3(0.09,6.0,0.09), Color(0.63,0.46,0.16))
 
+    var arch_mesh := _arch_mesh()
+    _arch(arch_mesh, Vector3(-140, 2.2, -8), 0, 5, 1.8)
     for i in range(24):
         var angle := TAU * float(i) / 24.0
         _add_cylinder("Arcade column", Vector3(cos(angle)*20.0,2.3,sin(angle)*20.0), 0.48,4.6,Color(0.94,0.92,0.86))
     for i in range(24):
         var angle := TAU * (float(i) + 0.5) / 24.0
-        var beam := _add_box("Inner arcade lintel", Vector3(cos(angle)*20.0,4.55,sin(angle)*20.0), Vector3(5.25,0.42,0.72), Color(0.91,0.88,0.79))
-        beam.rotation.y = -angle
+        var span := 20.0 * cos(PI / 24.0)
+        _arch(arch_mesh, Vector3(cos(angle)*span, 2.55, sin(angle)*span), -angle - PI/2, 20.0 * sin(PI/24), 1.76)
+        var beam := _add_box("Inner arcade lintel", Vector3(cos(angle)*span,4.55,sin(angle)*span), Vector3(5.25,0.42,0.72), Color(0.91,0.88,0.79))
+        beam.rotation.y = -angle - PI/2
 
     for i in range(16):
         var angle := TAU * float(i) / 16.0
         _add_cylinder("Outer pillar", Vector3(cos(angle)*31.0,2.1,sin(angle)*31.0), 0.38,4.2,Color(0.88,0.87,0.82))
-        var outer_beam := _add_box("Outer arcade lintel", Vector3(cos(angle + TAU / 32.0)*31.0,4.25,sin(angle + TAU / 32.0)*31.0), Vector3(6.0,0.38,0.62), Color(0.86,0.83,0.75))
-        outer_beam.rotation.y = -(angle + TAU / 32.0)
+        var outer_beam := _add_box("Outer arcade lintel", Vector3(cos(angle + TAU / 32.0)*30.4,4.25,sin(angle + TAU / 32.0)*30.4), Vector3(12.1,0.38,0.62), Color(0.86,0.83,0.75))
+        outer_beam.rotation.y = -(angle + TAU / 32.0) - PI/2
 
     for x in range(-4,5):
         for z in range(-4,5):
@@ -182,7 +235,7 @@ func _build_world() -> void:
         var radius := 10.0 + float(ring_index) * 1.35
         var pilgrim := _create_crowd_pilgrim(i)
         pilgrim.position = Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
-        pilgrim.rotation.y = angle + PI * 0.5
+        pilgrim.rotation.y = PI - angle
         add_child(pilgrim)
         pilgrim_nodes.append(pilgrim)
         pilgrim_angles.append(angle)
@@ -214,6 +267,8 @@ func _create_crowd_pilgrim(index: int) -> Node3D:
 
     var body := MeshInstance3D.new()
     var body_mesh := CapsuleMesh.new()
+    body_mesh.radial_segments = 16
+    body_mesh.rings = 8
     body_mesh.radius = 0.25 if index % 4 == 0 else 0.29
     body_mesh.height = 1.32 + float(index % 3) * 0.06
     body.mesh = body_mesh
@@ -224,6 +279,8 @@ func _create_crowd_pilgrim(index: int) -> Node3D:
 
     var head := MeshInstance3D.new()
     var head_mesh := SphereMesh.new()
+    head_mesh.radial_segments = 16
+    head_mesh.rings = 8
     head_mesh.radius = 0.17
     head_mesh.height = 0.34
     head.mesh = head_mesh
@@ -235,6 +292,8 @@ func _create_crowd_pilgrim(index: int) -> Node3D:
     for side in [-1.0, 1.0]:
         var arm := MeshInstance3D.new()
         var arm_mesh := CapsuleMesh.new()
+        arm_mesh.radial_segments = 16
+        arm_mesh.rings = 8
         arm_mesh.radius = 0.075
         arm_mesh.height = 0.66
         arm.mesh = arm_mesh
@@ -248,6 +307,8 @@ func _create_crowd_pilgrim(index: int) -> Node3D:
     if index % 3 != 1:
         var cap := MeshInstance3D.new()
         var cap_mesh := SphereMesh.new()
+        cap_mesh.radial_segments = 16
+        cap_mesh.rings = 8
         cap_mesh.radius = 0.18
         cap_mesh.height = 0.13
         cap.mesh = cap_mesh
@@ -343,6 +404,8 @@ func _add_palm(center: Vector3) -> void:
         var angle := TAU * float(i) / 7.0
         var leaf := MeshInstance3D.new()
         var leaf_mesh := CapsuleMesh.new()
+        leaf_mesh.radial_segments = 16
+        leaf_mesh.rings = 8
         leaf_mesh.radius = 0.16
         leaf_mesh.height = 3.3
         leaf.mesh = leaf_mesh
@@ -389,6 +452,8 @@ func _build_haram_architecture() -> void:
         var x := -28.0 + float(i) * 8.0
         var dome := MeshInstance3D.new()
         var dome_mesh := SphereMesh.new()
+        dome_mesh.radial_segments = 16
+        dome_mesh.rings = 8
         dome_mesh.radius = 1.0
         dome_mesh.height = 1.5
         dome.mesh = dome_mesh
@@ -449,6 +514,13 @@ func _build_hajj_locations() -> void:
     # when the learner advances through the Hajj stages.
     _add_location_platform("Miqat ground", Vector3(-140, -0.3, 0), Color(0.72, 0.68, 0.57))
     _add_location_sign("MIQAT", Vector3(-140, 5.0, -18))
+    _add_box("Miqat path", Vector3(-140, -0.04, 0), Vector3(9, 0.04, 36), Color("dacab1"))
+    for side in [-1.0, 1.0]:
+        var x := -140.0 + float(side) * 5.0
+        _add_box("Miqat path border", Vector3(x, -0.035, 0), Vector3(0.7, 0.05, 36), Color("94754d"))
+        for z in [-12, 0, 12]:
+            _add_palm(Vector3(x + float(side) * 2.5, 0, z))
+        _add_box("Miqat gold capital", Vector3(x, 3.92, -8), Vector3(1.34, 0.22, 1.34), Color("b18c50"))
     _add_box("Miqat entrance left", Vector3(-145, 2.2, -8), Vector3(1.0, 4.4, 1.0), Color(0.82, 0.78, 0.68))
     _add_box("Miqat entrance right", Vector3(-135, 2.2, -8), Vector3(1.0, 4.4, 1.0), Color(0.82, 0.78, 0.68))
     _add_box("Miqat entrance top", Vector3(-140, 4.4, -8), Vector3(11.0, 0.8, 1.2), Color(0.82, 0.78, 0.68))
@@ -466,6 +538,8 @@ func _build_hajj_locations() -> void:
     var mountain := MeshInstance3D.new()
     mountain.name = "Mount Arafat"
     var mountain_mesh := SphereMesh.new()
+    mountain_mesh.radial_segments = 16
+    mountain_mesh.rings = 8
     mountain_mesh.radius = 1.0
     mountain_mesh.height = 2.0
     mountain.mesh = mountain_mesh
@@ -486,6 +560,8 @@ func _build_hajj_locations() -> void:
         var angle := TAU * float(i) / 36.0
         var rock := MeshInstance3D.new()
         var rock_mesh := SphereMesh.new()
+        rock_mesh.radial_segments = 16
+        rock_mesh.rings = 8
         rock_mesh.radius = 0.45 + float(i % 3) * 0.12
         rock_mesh.height = 0.55 + float(i % 2) * 0.2
         rock.mesh = rock_mesh
@@ -495,13 +571,14 @@ func _build_hajj_locations() -> void:
         rock.material_override = rock_mat
         add_child(rock)
 
-    _add_location_platform("Jamarat ground", Vector3(170, -0.3, 0), Color(0.76, 0.73, 0.64))
-    _add_location_sign("JAMARAT · STEINIGUNGSBEREICH", Vector3(170, 5.0, -24))
+    _add_location_platform("Jamarat ground", Vector3(JAMARAT_X, -0.3, 0), Color(0.76, 0.73, 0.64))
+    _add_location_sign("JAMARAT · STEINIGUNGSBEREICH", Vector3(JAMARAT_X, 5.0, -24))
     _build_jamarat_walkways()
     var jamarat_names := ["KLEINE JAMRA", "MITTLERE JAMRA", "JAMRAT AL-AQABA"]
     for i in range(3):
-        var pillar_x := 158.0 + float(i) * 12.0
+        var pillar_x := JAMARAT_X - 12.0 + float(i) * 12.0
         var pillar := _add_cylinder("Jamarat marker", Vector3(pillar_x, 2.0, 0), 1.0, 4.0, Color(0.86, 0.85, 0.80))
+        _solid(Vector3(pillar_x, 2, 0), Vector3(3, 4, 3))
         pillar.scale.x = 1.35
         pillar.scale.z = 1.35
         _add_box("Jamarat base", Vector3(pillar_x, 0.2, 0), Vector3(4.0, 0.4, 4.0), Color(0.58, 0.56, 0.51))
@@ -536,12 +613,12 @@ func _build_muzdalifah_rest_area() -> void:
                 _add_cylinder("Muzdalifah lantern base", Vector3(x + 2.0, 0.55, z), 0.16, 1.1, Color(0.28, 0.25, 0.20))
 
 func _build_jamarat_walkways() -> void:
-    _add_box("Jamarat approach deck", Vector3(170, 0.28, 10), Vector3(58, 0.42, 18), Color(0.63, 0.62, 0.57))
+    _add_box("Jamarat approach deck", Vector3(JAMARAT_X, -0.24, 10), Vector3(58, 0.42, 18), Color(0.63, 0.62, 0.57))
     for side in [-1.0, 1.0]:
-        _add_box("Jamarat safety barrier", Vector3(170, 1.15, 19.2 * side), Vector3(58, 1.8, 0.45), Color(0.82, 0.81, 0.76))
+        _add_box("Jamarat safety barrier", Vector3(JAMARAT_X, 1.15, 19.2 * side), Vector3(58, 1.8, 0.45), Color(0.82, 0.81, 0.76))
     for i in range(8):
-        var x := 145.0 + float(i) * 7.0
-        _add_box("Jamarat lane marking", Vector3(x, 0.51, 10), Vector3(0.12, 0.025, 16), Color(0.88, 0.77, 0.49))
+        var x := JAMARAT_X - 25.0 + float(i) * 7.0
+        _add_box("Jamarat lane marking", Vector3(x, -0.014, 10), Vector3(0.12, 0.025, 16), Color(0.88, 0.77, 0.49))
 
 func _add_location_platform(label: String, pos: Vector3, color: Color) -> void:
     _add_box(label, pos, Vector3(82, 0.5, 82), color)
@@ -584,6 +661,8 @@ func _build_waypoint() -> void:
 
     var beam := MeshInstance3D.new()
     var beam_mesh := CylinderMesh.new()
+    beam_mesh.radial_segments = 16
+    beam_mesh.rings = 1
     beam_mesh.top_radius = 0.10
     beam_mesh.bottom_radius = 0.24
     beam_mesh.height = 4.8
@@ -598,6 +677,8 @@ func _build_waypoint() -> void:
 
     var beacon := MeshInstance3D.new()
     var beacon_mesh := SphereMesh.new()
+    beacon_mesh.radial_segments = 16
+    beacon_mesh.rings = 8
     beacon_mesh.radius = 0.42
     beacon_mesh.height = 0.84
     beacon.mesh = beacon_mesh
@@ -635,13 +716,13 @@ func _stage_spawn_position() -> Vector3:
         2:
             return Vector3(140, 0.1, 25)
         5:
-            return Vector3(182, 0.1, 9)
+            return Vector3(JAMARAT_X + 12, 0.1, 9)
         3:
             return Vector3(280, 0.1, 12)
         4:
             return Vector3(420, 0.1, 12)
         6:
-            return Vector3(158, 0.1, 9)
+            return Vector3(JAMARAT_X - 12, 0.1, 9)
     return Vector3(0, 0.1, 15)
 
 func _move_to_stage_location() -> void:
@@ -651,8 +732,12 @@ func _move_to_stage_location() -> void:
     if waypoint_node != null:
         waypoint_node.position = _stage_spawn_position() + Vector3(0, 0, -8)
     player.velocity = Vector3.ZERO
+    if stage_index == 1 and practice_mode == "sai":
+        player.global_position = Vector3(-17, 0.1, 34)
+        _reset_sai_tracker()
+    player.camera_yaw = -PI / 2.0 if practice_mode == "sai" else 0.0
     if player.camera != null:
-        player.camera.global_position = player.global_position + Vector3(0, player.camera_height, player.camera_distance)
+        player.camera.global_position = player.global_position + player._camera_offset()
         player.camera.look_at(player.global_position + Vector3(0, 1.15, 0), Vector3.UP)
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -678,6 +763,8 @@ func _add_cylinder(label: String, pos: Vector3, radius: float, height: float, co
     var node := MeshInstance3D.new()
     node.name = label
     var mesh := CylinderMesh.new()
+    mesh.radial_segments = 16
+    mesh.rings = 1
     mesh.top_radius = radius
     mesh.bottom_radius = radius
     mesh.height = height
@@ -817,58 +904,41 @@ func _build_interface() -> void:
     nav.add_child(next)
 
     var hint := Label.new()
-    hint.text = "Touch: Richtungstasten unten rechts · Kamera durch Wischen drehen · Zoom links." if mobile_mode else "Laufen: WASD / Pfeiltasten. Kamera-Zoom: Mausrad oder Q/E."
+    hint.text = "Links ziehen zum Laufen · Rechts wischen zum Drehen" if mobile_mode else "Laufen: WASD / Pfeiltasten. Rechts ziehen zum Drehen · Mausrad zum Zoomen."
     hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     hint.add_theme_font_size_override("font_size",12)
     content.add_child(hint)
 
-    _make_touch_button(layer,"▲",Vector2(-150,-190),"move_forward")
-    _make_touch_button(layer,"▼",Vector2(-150,-75),"move_back")
-    _make_touch_button(layer,"◀",Vector2(-265,-75),"move_left")
-    _make_touch_button(layer,"▶",Vector2(-35,-75),"move_right")
-    _make_camera_button(layer, "−", Vector2(22, -102), -0.8)
-    _make_camera_button(layer, "+", Vector2(112, -102), 0.8)
+    if mobile_mode:
+        _build_touch_hud(layer)
     _layout_mobile_interface()
     get_viewport().size_changed.connect(_layout_mobile_interface)
 
-
 func _layout_mobile_interface() -> void:
-    var viewport_size := get_viewport().get_visible_rect().size
-    var compact := viewport_size.x < 1000.0
-    var control_size := 82.0 if compact else 92.0
-    var gap := 10.0 if compact else 14.0
-    var left := 18.0
-    var bottom := -18.0
-    var right := -18.0
-
-    if interface_panel != null:
-        interface_panel.position = Vector2(left, 68.0 if mobile_mode else 14.0)
-        interface_panel.custom_minimum_size.x = minf(410.0, maxf(260.0, viewport_size.x * (0.44 if compact else 0.34)))
-        interface_panel.scale = Vector2.ONE if viewport_size.x >= 700.0 else Vector2(0.82, 0.82)
-    if interface_toggle_button != null:
-        interface_toggle_button.visible = mobile_mode
-        interface_toggle_button.position = Vector2(left, 12.0)
-
-    # Reposition the four hold-to-move buttons as a compact directional pad.
-    for button in touch_buttons:
-        button.custom_minimum_size = Vector2(control_size, control_size)
-    if touch_buttons.size() == 4:
-        touch_buttons[0].position = Vector2(right - control_size - gap, bottom - (control_size * 2.0 + gap * 2.0))
-        touch_buttons[1].position = Vector2(right - control_size - gap, bottom - control_size - gap)
-        touch_buttons[2].position = Vector2(right - (control_size * 2.0 + gap * 2.0), bottom - control_size - gap)
-        touch_buttons[3].position = Vector2(right - control_size, bottom - control_size - gap)
-
-    for button in camera_buttons:
-        button.custom_minimum_size = Vector2(58.0 if compact else 72.0, 54.0 if compact else 64.0)
-    if camera_buttons.size() == 2:
-        camera_buttons[0].position = Vector2(left, bottom - 58.0)
-        camera_buttons[1].position = Vector2(left + 66.0, bottom - 58.0)
-
+    if not mobile_mode:
+        return
+    var screen := get_viewport().get_visible_rect().size
+    interface_panel.position = Vector2(26, 88)
+    interface_panel.custom_minimum_size.x = 420
+    interface_panel.reset_size()
+    var fit := minf(1.0, (screen.y - 100.0) / maxf(interface_panel.size.y, 1.0))
+    interface_panel.scale = Vector2.ONE * fit
+    interface_toggle_button.position = Vector2(26, 18)
+    interface_toggle_button.custom_minimum_size = Vector2(158, 60)
+    status.position = Vector2(198, 18)
+    status.size = Vector2(screen.x - 240, 60)
+    stick.position = Vector2(56, screen.y - 232)
+    quick_throw.position = screen - Vector2(286, 125)
+    for i in range(2):
+        camera_buttons[i].position = Vector2(screen.x - 120, screen.y * 0.34 + 84 * i)
 
 func _toggle_interface() -> void:
     if interface_panel == null:
         return
+    _release_controls()
     interface_panel.visible = not interface_panel.visible
+    stick.visible = not interface_panel.visible
+    _layout_mobile_interface()
     interface_toggle_button.text = "✕ Schließen" if interface_panel.visible else "☰ Infos"
 
 func _make_camera_button(layer: CanvasLayer, caption: String, offset: Vector2, zoom_amount: float) -> void:
@@ -876,7 +946,7 @@ func _make_camera_button(layer: CanvasLayer, caption: String, offset: Vector2, z
     button.text = caption
     button.custom_minimum_size = Vector2(72, 64)
     button.position = offset
-    button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+    button.focus_mode = Control.FOCUS_NONE
     button.add_theme_font_size_override("font_size", 25)
     _style_ui_button(button, false)
     button.pressed.connect(func():
@@ -902,20 +972,131 @@ func _style_ui_button(button: Button, highlighted: bool) -> void:
     button.add_theme_stylebox_override("hover", hover)
     button.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85))
 
-func _make_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
-    var button := Button.new()
-    button.text = caption
-    button.custom_minimum_size = Vector2(92,92)
-    button.position = offset
-    button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-    button.add_theme_font_size_override("font_size",30)
-    button.focus_mode = Control.FOCUS_NONE
-    _style_ui_button(button, false)
-    button.button_down.connect(func(): Input.action_press(action))
-    button.button_up.connect(func(): Input.action_release(action))
-    layer.add_child(button)
-    touch_buttons.append(button)
+func _solid(center: Vector3, dimensions: Vector3) -> void:
+    var body := StaticBody3D.new()
+    var collider := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = dimensions
+    collider.shape = shape
+    body.position = center
+    body.add_child(collider)
+    add_child(body)
 
+func _build_touch_hud(layer: CanvasLayer) -> void:
+    stick = Control.new()
+    stick.size = Vector2.ONE * STICK_RADIUS * 2.0
+    stick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    layer.add_child(stick)
+    stick.draw.connect(func():
+        var center := stick.size / 2.0
+        stick.draw_circle(center, STICK_RADIUS, Color("10282ac0"))
+        stick.draw_arc(center, STICK_RADIUS, 0, TAU, 64, Color("e6c286"), 3, true)
+        stick.draw_circle(center + player.stick_input * 55.0, 32, Color("f6dcaa"))
+    )
+    status = Label.new()
+    status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    status.add_theme_font_size_override("font_size", 22)
+    var bg := StyleBoxFlat.new()
+    bg.bg_color = Color("10282ae8")
+    bg.set_corner_radius_all(14)
+    bg.content_margin_left = 22
+    status.add_theme_stylebox_override("normal", bg)
+    layer.add_child(status)
+    quick_throw = Button.new()
+    quick_throw.text = "Stein werfen"
+    quick_throw.custom_minimum_size = Vector2(220, 76)
+    quick_throw.visible = false
+    _style_ui_button(quick_throw, true)
+    quick_throw.pressed.connect(_perform_jamarat_throw)
+    layer.add_child(quick_throw)
+    _make_camera_button(layer, "+", Vector2.ZERO, -0.8)
+    _make_camera_button(layer, "−", Vector2.ZERO, 0.8)
+    for button in [quick_throw, interface_toggle_button]:
+        button.add_theme_font_size_override("font_size", 20)
+
+func _release_controls() -> void:
+    stick_finger = -1
+    look_finger = -1
+    if is_instance_valid(stick) and is_instance_valid(player):
+        player.stick_input = Vector2.ZERO
+        stick.queue_redraw()
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+        _release_controls()
+
+func _move_stick(point: Vector2) -> void:
+    var offset := point - stick.get_global_rect().get_center()
+    var speed := clampf((offset.length() - 10.0) / 55.0, 0.0, 1.0)
+    player.stick_input = offset.normalized() * speed
+    stick.queue_redraw()
+
+func _input(event: InputEvent) -> void:
+    if not mobile_mode or stick == null or interface_panel.visible:
+        return
+    if event is InputEventScreenTouch:
+        if not event.pressed or event.canceled:
+            if event.index == stick_finger:
+                stick_finger = -1
+                _move_stick(stick.get_global_rect().get_center())
+            elif event.index == look_finger:
+                look_finger = -1
+            else:
+                return
+        elif stick_finger == -1 and stick.get_global_rect().grow(16).has_point(event.position):
+            stick_finger = event.index
+            _move_stick(event.position)
+        else:
+            return
+    elif event is InputEventScreenDrag:
+        if event.index == stick_finger:
+            _move_stick(event.position)
+        elif event.index == look_finger:
+            player.camera_yaw -= event.relative.x * player.touch_camera_sensitivity
+        else:
+            return
+    else:
+        return
+    get_viewport().set_input_as_handled()
+
+func _unhandled_input(event: InputEvent) -> void:
+    if not mobile_mode or interface_panel.visible or look_finger != -1:
+        return
+    if event is InputEventScreenTouch and event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.45:
+        for button in camera_buttons + [quick_throw]:
+            if button.visible and button.get_global_rect().has_point(event.position):
+                return
+        look_finger = event.index
+        get_viewport().set_input_as_handled()
+
+func _update_guidance() -> void:
+    var throwing := stage_index in [5, 6]
+    var courtyard := stage_index in [1, 7]
+    waypoint_node.visible = true
+    var message: String = stages[stage_index]["title"] + "   ·   Infos öffnen für den nächsten Schritt"
+    if courtyard and practice_mode == "sai":
+        waypoint_node.visible = sai_legs < 7
+        waypoint_node.position.x = sai_target_x
+        waypoint_node.position.z = 34.0
+        waypoint_label.text = "AS-SAFA" if sai_target_x < 0 else "AL-MARWA"
+        message = sai_label.text
+    elif courtyard:
+        waypoint_node.visible = false
+        message = tawaf_label.text
+        if tawaf_laps < 7 and tawaf_tracking_ready:
+            message += "   ·   Kaaba links halten"
+    elif throwing:
+        waypoint_node.visible = not jamarat_throw_button.disabled or jamarat_target_index < (1 if stage_index == 5 else 3)
+        waypoint_label.text = "WURFPOSITION"
+        message = jamarat_label.text
+    else:
+        waypoint_label.text = "DEIN LERNORT"
+    if mobile_mode:
+        if status.text != message:
+            status.text = message
+        quick_throw.visible = throwing and jamarat_near_target and not interface_panel.visible
 
 func _update_tawaf_tracker() -> void:
     if tawaf_label == null or practice_mode != "tawaf":
@@ -929,11 +1110,14 @@ func _update_tawaf_tracker() -> void:
     if player == null:
         return
 
-    var offset := player.global_position - Vector3.ZERO
+    if tawaf_laps >= 7:
+        return
+    var offset := player.global_position
     var radius := Vector2(offset.x, offset.z).length()
     if radius < 5.5 or radius > 24.0:
         tawaf_label.text = "TAWAF-ÜBUNG: Bleib in einem gleichmäßigen Abstand zur Kaaba."
         tawaf_tracking_ready = false
+        tawaf_angle_progress = 0.0
         return
 
     var current_angle := atan2(offset.z, offset.x)
@@ -946,13 +1130,14 @@ func _update_tawaf_tracker() -> void:
     var angle_delta := wrapf(current_angle - last_tawaf_angle, -PI, PI)
     last_tawaf_angle = current_angle
 
-    # In dieser Übung wird die gegen den Uhrzeigersinn verlaufende Richtung
-    # gezählt. Kleine Positionsschwankungen werden ignoriert.
-    if angle_delta > 0.002 and angle_delta < 0.35:
-        tawaf_angle_progress += angle_delta
-        if tawaf_angle_progress >= TAU:
-            tawaf_angle_progress -= TAU
-            tawaf_laps = mini(tawaf_laps + 1, 7)
+    # From above, +Z points down the screen. Backtracking cancels forward motion.
+    if absf(angle_delta) < 0.35:
+        tawaf_angle_progress = maxf(0.0, tawaf_angle_progress - angle_delta)
+        if tawaf_angle_progress >= TAU - 0.00001:
+            tawaf_angle_progress = maxf(0.0, tawaf_angle_progress - TAU)
+            tawaf_laps += 1
+    else:
+        tawaf_angle_progress = 0.0
 
     if tawaf_laps >= 7:
         tawaf_label.text = "ÜBUNG ABGESCHLOSSEN: 7 von 7 Rundgängen"
@@ -998,11 +1183,9 @@ func _set_practice_mode(mode: String) -> void:
     sai_label.visible = (mode == "sai")
     tawaf_mode_button.disabled = (mode == "tawaf")
     sai_mode_button.disabled = (mode == "sai")
-    if mode == "sai":
-        player.global_position = Vector3(-17, 0.1, 34)
-    else:
-        player.global_position = Vector3(0, 0.1, 15)
-    player.velocity = Vector3.ZERO
+    _move_to_stage_location()
+    if mobile_mode and interface_panel.visible:
+        _toggle_interface()
 
 func _reset_sai_tracker() -> void:
     sai_legs = 0
@@ -1018,6 +1201,8 @@ func _update_sai_tracker() -> void:
         sai_label.visible = false
         return
     sai_label.visible = true
+    if sai_legs >= 7:
+        return
     var distance_to_target := absf(player.global_position.x - sai_target_x)
     var lane_distance := absf(player.global_position.z - 34.0)
     if lane_distance > 5.0:
@@ -1066,12 +1251,13 @@ func _update_jamarat_tracker() -> void:
         jamarat_throw_button.text = "Übung abgeschlossen"
         return
     var pillar_index := 2 if stage_index == 5 else jamarat_target_index
-    var target_x := 158.0 + float(pillar_index) * 12.0
+    var target_x := JAMARAT_X - 12.0 + float(pillar_index) * 12.0
     var distance := Vector2(player.global_position.x - target_x, player.global_position.z).length()
     jamarat_near_target = distance <= 5.8
     var names := ["Kleine Jamra", "Mittlere Jamra", "Jamrat al-Aqaba"]
     var target_name: String = names[pillar_index]
-    var total_throws := 7
+    waypoint_node.position.x = target_x
+    waypoint_node.position.z = 3.5
     if jamarat_near_target:
         jamarat_throw_button.disabled = false
         jamarat_throw_button.text = "Stein werfen"
@@ -1090,6 +1276,7 @@ func _perform_jamarat_throw() -> void:
         jamarat_target_index += 1
         var max_targets := 1 if stage_index == 5 else 3
         if jamarat_target_index >= max_targets:
+            jamarat_near_target = false
             jamarat_label.text = "Lernübung abgeschlossen. Die tatsächlichen Zeiten und Regeln sind gesondert zu beachten."
             jamarat_throw_button.text = "Abgeschlossen"
             jamarat_throw_button.disabled = true
@@ -1117,11 +1304,18 @@ func _update_stage() -> void:
     jamarat_throw_button.visible = (stage_index == 5 or stage_index == 6)
     _reset_jamarat_tracker()
     _move_to_stage_location()
+    if mobile_mode and interface_panel.visible:
+        _toggle_interface()
 
 func _next_stage() -> void:
+    if stage_index == stages.size() - 1:
+        return
     stage_index = mini(stage_index+1,stages.size()-1)
     _update_stage()
 
 func _previous_stage() -> void:
+    if stage_index == 0:
+        return
     stage_index = maxi(stage_index-1,0)
     _update_stage()
+
