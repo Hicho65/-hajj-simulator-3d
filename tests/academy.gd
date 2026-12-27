@@ -28,6 +28,15 @@ func run() -> void:
     await process_frame
     await process_frame
     check(a.home.is_visible_in_tree(),"menu at boot")
+    var before: Vector3 = game.player.position
+    for i in [0,1]:
+        tap(a.city_buttons[i])
+        await process_frame
+        check(game.visit==i+1 and not game.journey.visible,"city entry")
+        var landmark := Vector3(26,53, -59) if i==0 else Vector3(843,21,-19)
+        check(game.player.camera.is_position_in_frustum(landmark),"landmark in view")
+        tap(a.menu)
+        check(game.visit==0 and game.player.position==before and a.home.is_visible_in_tree(),"city return")
     tap(a.routes[1])
     for i in range(5):
         tap(a.profiles[i])

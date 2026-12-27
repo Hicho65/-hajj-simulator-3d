@@ -6,6 +6,8 @@ var academy = preload("res://scripts/academy.gd").new()
 var journey = preload("res://scripts/journey.gd").new()
 var player: CharacterBody3D
 var stage_index := 0
+var visit := 0
+var saved_visit := []
 var trip_name := Label.new()
 var next_place := Button.new()
 var stage_title: Label
@@ -69,7 +71,7 @@ func _ready() -> void:
     preload("res://scripts/architecture.gd").new().build(self)
     for element in get_children():
         if element is GeometryInstance3D and element.visibility_range_end == 0:
-            element.visibility_range_end = 95.0
+            element.visibility_range_end = 129.0 if element is MultiMeshInstance3D else 95.0
     _build_lanterns()
     _build_waypoint()
     _build_player()
@@ -79,12 +81,18 @@ func _ready() -> void:
     add_child(academy)
     academy.setup(self)
     animation_debt.resize(pilgrim_nodes.size())
+    build_flock()
     if mobile_mode:
         _enable_button_touch()
     _update_stage()
 
 func _process(delta: float) -> void:
     if academy.panel.visible:
+        return
+    if visit!=0:
+        if player.position.y < -2:
+            spawn_visit()
+        _update_crowd(delta)
         return
     if waypoint_node != null:
         waypoint_node.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.002) * 0.16
@@ -104,12 +112,22 @@ var local_time := 0.0
 func _update_crowd(delta: float) -> void:
     local_time += delta
     crowd_frame += 1
-    var loop := stage_index in [1,7] and practice_mode != "sai"
-    var visible_count := pilgrim_nodes.size() if loop else (10 if mobile_mode else 16)
+    move_flock()
+    var loop := visit==1 or (visit==0 and stage_index in [1,7] and practice_mode != "sai")
+    var visible_count := pilgrim_nodes.size() if loop or visit==2 else (10 if mobile_mode else 16)
     for i in range(visible_count):
         var person = pilgrim_nodes[i]
         var speed := 0.0
-        if loop:
+        if visit==2:
+            var phase := TAU*(i*.382+local_time*.013)
+            var lane := (i%10-4.5)*3.0
+            var across := i%4==0
+            var path := 13.5*sin(phase)
+            var drift := .87*cos(phase)
+            person.position = Vector3(840+path,-.035,4+(i%7)*3+drift) if across else Vector3(840+lane+drift,-.035,5+path)
+            person.rotation.y = atan2(13.5*cos(phase),-.87*sin(phase)) if across else atan2(-.87*sin(phase),13.5*cos(phase))
+            speed = absf(cos(phase))*1.1
+        elif loop:
             var ring := int(i / crowd_ring_size)
             var radius := 10.0+ring*1.35
             var omega := .14-ring*.008
@@ -155,7 +173,7 @@ func _update_crowd(delta: float) -> void:
             animation_debt[i] = 0
 
 func _prepare_location() -> void:
-    var night := stage_index == 4
+    var night := stage_index == 4 and visit==0
     var env: Environment = $Atmosphere.environment
     var sky := env.sky.sky_material as ProceduralSkyMaterial
     sky.sky_top_color = Color("080f2b") if night else Color("285279")
@@ -167,9 +185,9 @@ func _prepare_location() -> void:
     $Sun.light_energy = .4 if night else 1.32
     $Sun.rotation_degrees = Vector3(-32,50,0) if night else Vector3(-43,-32,0)
     $CampLights.visible = night
-    var loop := stage_index in [1,7] and practice_mode != "sai"
+    var loop := visit==1 or (visit==0 and stage_index in [1,7] and practice_mode != "sai")
     for i in range(pilgrim_nodes.size()):
-        pilgrim_nodes[i].visible = loop or i < (10 if mobile_mode else 16)
+        pilgrim_nodes[i].visible = loop or visit==2 or i < (10 if mobile_mode else 16)
     _update_crowd(0)
 
 func _build_lanterns() -> void:
@@ -644,6 +662,7 @@ func _move_to_stage_location() -> void:
     player.camera_yaw = -PI / 2.0 if practice_mode == "sai" else 0.0
     if stage_index in [1,7] and practice_mode=="tawaf":
         player.camera_yaw = -PI/4
+        player.camera_tilt = -.32
     player.rotation.y = player.camera_yaw+PI
     if player.camera != null:
         player.camera.global_position = player.global_position + player._camera_offset()
@@ -1286,3 +1305,87 @@ func _previous_stage() -> void:
     stage_index = maxi(stage_index-1,0)
     _update_stage()
 
+
+func enter_city(index: int) -> void:
+    if visit!=0 or not academy.home.is_visible_in_tree():
+        return
+    _release_controls()
+    saved_visit = [player.transform,player.camera_yaw,player.camera_tilt,player.camera_distance,player.camera_height,player.follow_ring,interface_panel.visible,player.avatar.position.y]
+    visit = index
+    interface_panel.hide()
+    interface_toggle_button.hide()
+    if mobile_mode:
+        quick_throw.hide()
+        stick.show()
+    journey.hide()
+    waypoint_node.hide()
+    academy.panel.hide()
+    academy.menu.text = "Zurück"
+    academy.menu.show()
+    player.follow_ring = false
+    player.process_mode = Node.PROCESS_MODE_INHERIT
+    spawn_visit()
+    _prepare_location()
+
+func spawn_visit() -> void:
+    player.position = Vector3(-11,.1,11) if visit==1 else Vector3(840,.1,18)
+    player.avatar.position.y = .024
+    player.camera_yaw = -.70 if visit==1 else 0
+    player.camera_tilt = -.32
+    player.camera_distance = 5.1
+    player.camera_height = 2.8
+    player.rotation.y = player.camera_yaw+PI
+    player.velocity = Vector3.ZERO
+    snap_view()
+
+func snap_view() -> void:
+    player.camera.global_position = player.position+player._camera_offset()
+    player.camera.look_at(player.position+player._focus(),Vector3.UP)
+
+func exit_city() -> void:
+    visit = 0
+    player.transform = saved_visit[0]
+    player.camera_yaw = saved_visit[1]
+    player.camera_tilt = saved_visit[2]
+    player.camera_distance = saved_visit[3]
+    player.camera_height = saved_visit[4]
+    player.follow_ring = saved_visit[5]
+    interface_panel.visible = saved_visit[6]
+    player.avatar.position.y = saved_visit[7]
+    interface_toggle_button.visible = mobile_mode
+    if mobile_mode:
+        stick.visible = not interface_panel.visible
+    academy.menu.text = "Lernen"
+    journey.show()
+    snap_view()
+    _prepare_location()
+    journey.update()
+
+var wings := MultiMesh.new()
+
+func build_flock() -> void:
+    var flock := MultiMeshInstance3D.new()
+    var wing := SphereMesh.new()
+    wing.radial_segments = 8
+    wing.rings = 4
+    var tint := StandardMaterial3D.new()
+    tint.albedo_color = Color("565055")
+    wing.material = tint
+    wings.transform_format = MultiMesh.TRANSFORM_3D
+    wings.mesh = wing
+    wings.instance_count = 28
+    flock.multimesh = wings
+    flock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(flock)
+
+func move_flock() -> void:
+    var center := Vector3(840 if visit==2 else 0,0,0)
+    for i in range(14):
+        var angle := local_time*.24+i*.091+sin(i*7.0)*.21
+        var radius := 19+4*cos(i*1.52)
+        var at := center+Vector3(radius*cos(angle),13+2*sin(i*3.4+local_time*.67),radius*sin(angle))
+        for j in range(2):
+            var side := 2*j-1
+            var bank := side*(.18+.63*sin(local_time*14+i*1.6))
+            var rot := Basis(Vector3.UP,-angle)*Basis(Vector3.BACK,bank)
+            wings.set_instance_transform(2*i+j,Transform3D(rot*Basis.from_scale(Vector3(.43,.066,.155)),at+rot*Vector3(.19*side,0,0)))

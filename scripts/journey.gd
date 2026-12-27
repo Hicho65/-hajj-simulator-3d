@@ -220,7 +220,7 @@ func update() -> void:
 
 func interact() -> void:
     update()
-    if game.academy.panel.visible or sheet.visible or game.player.busy():
+    if game.visit!=0 or game.academy.panel.visible or sheet.visible or game.player.busy():
         return
     if game.player.follow_ring:
         game.player.follow_ring = false
@@ -296,7 +296,7 @@ func goto_step(index: int) -> void:
     changing = false
 
 func _unhandled_key_input(event: InputEvent) -> void:
-    if game.academy.panel.visible:
+    if game.visit!=0 or game.academy.panel.visible:
         return
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_F:

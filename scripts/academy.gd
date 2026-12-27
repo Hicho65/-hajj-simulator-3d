@@ -14,6 +14,7 @@ var feedback: Label
 var choices := []
 var holder := SubViewportContainer.new()
 var replay: Button
+var city_buttons := []
 var menu: Button
 var resume: Button
 var back: Button
@@ -87,6 +88,8 @@ func setup(world) -> void:
     panel.add_child(book)
     label(home,Rect2(52,30,800,65),"Hadsch & Umra",44)
     label(home,Rect2(54,99,1080,44),"Lerne die Bewegungen einzeln oder begleite einen Pilger auf seiner Reise.",23,"b3d5c9")
+    city_buttons.append(button(home,Rect2(688,28,257,62),"Mekka erkunden",world.enter_city.bind(1)))
+    city_buttons.append(button(home,Rect2(960,28,271,62),"Medina erkunden",world.enter_city.bind(2)))
     card(home,Rect2(48,158,650,489))
     card(home,Rect2(724,158,508,489))
     label(home,Rect2(78,182,460,42),"01    Deine Lernreise",27,"ffda91")
@@ -147,6 +150,8 @@ func open() -> void:
     if game.journey.sheet.visible or game.player.busy():
         return
     freeze()
+    if game.visit!=0:
+        game.exit_city()
     book.hide()
     stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
     home.show()
@@ -285,5 +290,5 @@ func _unhandled_key_input(event: InputEvent) -> void:
             route(short_trip)
             start()
         get_viewport().set_input_as_handled()
-    elif event.keycode==KEY_L:
+    elif event.keycode==KEY_L or (event.keycode==KEY_ESCAPE and game.visit!=0):
         open()

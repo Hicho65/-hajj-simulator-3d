@@ -122,6 +122,10 @@ func flush() -> void:
             if group[1] in ["e7b652","ab772c"]:
                 mat.metallic = .44
                 mat.roughness = .37
+            if group[1]=="a8e8bb":
+                mat.emission_enabled = true
+                mat.emission = Color("7cd599")
+                mat.emission_energy_multiplier = .48
             if group[1] == "23eb80":
                 mat.emission_enabled = true
                 mat.emission = Color("1dfd83")
@@ -226,6 +230,7 @@ func towers() -> void:
     finish.cull_mode = BaseMaterial3D.CULL_DISABLED
     st.set_material(finish)
     var tower := st.commit()
+    preload("res://scripts/cities.gd").new().build(self,tower)
     for x in [-40,40]:
         for z in [-40,40]:
             var origin := Transform3D(Basis.IDENTITY,Vector3(x,0,z))
