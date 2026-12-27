@@ -2,12 +2,12 @@ extends CanvasLayer
 
 # Stage, title, action, learning card, position. The itinerary models one Tamattu example.
 const ROUTE := [
-    [0,"Ghusl","Waschung bestätigen","Die Ganzkörperwaschung ist eine empfohlene Vorbereitung. Hier bestätigst du sie symbolisch.",Vector2(-141,10)],
+    [0,"Ghusl","Waschung bestätigen","Die Ganzkörperwaschung vor dem Ihram ist empfohlen. Du bestätigst hier nur den Lernschritt.",Vector2(-141,10)],
     [0,"Ihram-Kleidung","Kleidung anlegen","Im Beispiel trägt der Pilger zwei Tücher. Das Anlegen der Kleidung allein ist noch kein Eintritt in den Ihram.",Vector2(-137,5)],
     [0,"Zwei Rakʿat","Gebet besprechen","Dieses Beispiel zeigt ein Gebet vor der Absicht. Es ist keine Voraussetzung für den Ihram.",Vector2(-142,0)],
     [0,"Niyya","Absicht bestätigen","In dieser Tamattu-Lernreise beginnst du mit der Umra. Die Absicht fasst du im Herzen.",Vector2(-140,-5)],
     [0,"Talbiya","Talbiya üben","Labbayka Allahumma labbayk. Labbayka la sharika laka labbayk. Inna l-hamda wa n-niʿmata laka wa l-mulk. La sharika lak.",Vector2(-140,-10)],
-    [1,"Ankunft in Mekka","Moschee betreten","Betritt die Moschee respektvoll. In dieser verkürzten Darstellung beginnt die Übung direkt im Innenhof.",Vector2(0,13)],
+    [1,"Ankunft in Mekka","Moschee betreten","Betritt die Moschee respektvoll. In dieser verkürzten Darstellung beginnt die Übung direkt im Innenhof.",Vector2(-9.2,9.2)],
     [1,"Tawaf der Umra","Runden bestätigen","Du hast sieben Runden geschafft. Als Nächstes folgt das Gebet nach dem Tawaf.",Vector2.ZERO],
     [1,"Gebet nach dem Tawaf","Gebet bestätigen","Zwei Rakʿat nach dem Tawaf. Der markierte Punkt ist ein Lernort. Halte die Laufwege frei.",Vector2(7,16)],
     [1,"Zamzam","Zamzam trinken","Trinke Zamzam und nimm dir Zeit für ein persönliches Bittgebet.",Vector2(12,21)],
@@ -26,6 +26,7 @@ const ROUTE := [
 const FIRST := [0,5,10,11,12,13,17,19]
 const PEBBLES := [Vector2(420,10),Vector2(418,9),Vector2(416,8),Vector2(417,6),Vector2(419,5),Vector2(421,5),Vector2(423,4)]
 var game
+var demo := Button.new()
 var step := 0
 var collected := 0
 var changing := false
@@ -108,6 +109,11 @@ func setup(world) -> void:
     button(accept,true)
     cancel.pressed.connect(close)
     accept.pressed.connect(confirm)
+    panel.add_child(demo)
+    button(demo,false)
+    demo.position = Vector2(32,196)
+    demo.size = Vector2(600,64)
+    demo.pressed.connect(show_lesson)
     sheet.hide()
     if game.mobile_mode:
         game.status.hide()
@@ -146,8 +152,9 @@ func update() -> void:
     var walking := true
     var throwing := false
     ready_here = false
+    var total := 10 if game.academy.short_trip else 20
     if finished:
-        detail = "Lernreise beendet  ·  %d/20 bestätigt" % visited.size()
+        detail = "Lernreise beendet  ·  %d/%d bestätigt" % [visited.size(),total]
         walking = false
         ready_here = true
     elif step in [6,15,19]:
@@ -159,8 +166,8 @@ func update() -> void:
         else:
             detail += "  ·  %d/7  ·  Runde %d %%" % [game.tawaf_laps,int(game.tawaf_angle_progress*100.0/TAU)]
         if not ready_here and not game.tawaf_tracking_ready:
-            detail += "  ·  Zum Rundweg"
-            target = pos.normalized() * 14
+            detail += "  ·  Zur Startecke"
+            target = Vector2(-1,1).normalized()*14
             walking = true
     elif step in [9,16]:
         target = Vector2(game.sai_target_x,34)
@@ -200,7 +207,7 @@ func update() -> void:
         facing = atan2(pos.x-target.x,pos.y-target.y)
         arrow.rotation = game.player.camera_yaw - facing
         detail += "  ·  %d m" % ceili(pos.distance_to(target))
-    caption.text = "%02d / 20     %s" % [step+1,detail] if not finished else detail
+    caption.text = "%02d / %02d     %s" % [step+1,total,detail] if not finished else detail
     action.text = "Jetzt handeln" if ready_here else "Zum Ziel drehen"
     if not walking and not ready_here:
         action.text = "Laufhilfe stoppen" if game.player.follow_ring else "Laufhilfe anzeigen"
@@ -213,7 +220,7 @@ func update() -> void:
 
 func interact() -> void:
     update()
-    if sheet.visible or game.player.busy():
+    if game.academy.panel.visible or sheet.visible or game.player.busy():
         return
     if game.player.follow_ring:
         game.player.follow_ring = false
@@ -241,9 +248,19 @@ func interact() -> void:
         body.text = "Deine Bestätigungen werden zurückgesetzt."
         accept.text = "Neu beginnen"
     elif not ready_here:
-        body.text = "Halte die Kaaba links. Gehe selbst oder lass deine Figur dem Rundweg folgen. Mit dem Joystick oder den Richtungstasten übernimmst du jederzeit wieder."
+        body.text = "Starte auf Höhe des Schwarzen Steins und halte die Kaaba links. Gehe selbst oder nutze die Laufhilfe. Mit dem Joystick übernimmst du wieder."
         accept.text = "Dem Rundweg folgen"
+    if game.academy.short_trip and step==3:
+        body.text = "Fasse im Herzen die Absicht für die Umra."
+    demo.visible = ready_here and not finished and step in [0,2,7]
+    demo.text = "Ghusl mit Wudu in 3D ansehen" if step==0 else "Zwei Rakʿat in 3D ansehen"
     sheet.show()
+    if demo.visible:
+        show_lesson()
+
+func show_lesson() -> void:
+    sheet.hide()
+    game.academy.lesson(1 if step==0 else 2,true)
 
 func close() -> void:
     sheet.hide()
@@ -261,7 +278,7 @@ func confirm() -> void:
         goto_step(0)
         return
     visited[step] = true
-    if step == 19:
+    if step == 19 or (game.academy.short_trip and step==9):
         finished = true
         update()
     else:
@@ -279,6 +296,8 @@ func goto_step(index: int) -> void:
     changing = false
 
 func _unhandled_key_input(event: InputEvent) -> void:
+    if game.academy.panel.visible:
+        return
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_F:
             if sheet.visible:

@@ -57,6 +57,7 @@ func build(root) -> void:
     flush()
     towers()
     kiswah()
+    landmarks()
     stations()
     forecourt()
     mina()
@@ -121,6 +122,9 @@ func flush() -> void:
             if group[1] in ["e7b652","ab772c"]:
                 mat.metallic = .44
                 mat.roughness = .37
+            if group[1] == "23eb80":
+                mat.emission_enabled = true
+                mat.emission = Color("1dfd83")
             if group[1] == "ffd58e":
                 mat.emission_enabled = true
                 mat.emission = Color("ffaf48")
@@ -375,7 +379,7 @@ func kiswah() -> void:
         for x in [-3.61,3.61]:
             for y in [5.21,5.49,5.77]:
                 part(frame*Transform3D(Basis(Vector3.BACK,PI/4),Vector3(x,y,3.77)),unit,Vector3.ZERO,Vector3(.143,.143,.024),gold)
-    var door := Transform3D(Basis.IDENTITY,Vector3(1.74,0,3.78))
+    var door := Transform3D(Basis.IDENTITY,Vector3(-1.74,0,3.78))
     part(door,unit,Vector3(0,3.0,.02),Vector3(2.04,3.92,.082),silk)
     for s in [-1,1]:
         var x: float = .31*s
@@ -464,11 +468,64 @@ func stations() -> void:
     # Recessed basins, with a continuous rim around each marker.
     for j in range(3):
         var basin := Transform3D(Basis.IDENTITY,Vector3(world.JAMARAT_X-12+12*j,0,0))
-        part(basin,shaft,Vector3(0,.18,0),Vector3(4.5,.20,4.5),"74665b")
+        part(basin,shaft,Vector3(0,.18,0),Vector3(6.88,.20,4.5),"74665b")
         for i in range(36):
-            var edge := basin*Transform3D(Basis(Vector3.UP,i*TAU/36),Vector3.ZERO)
+            var edge := basin*Transform3D(Basis.from_scale(Vector3(1.53,1,1)),Vector3.ZERO)*Transform3D(Basis(Vector3.UP,i*TAU/36),Vector3.ZERO)
             part(edge,unit,Vector3(0,.365,2.18),Vector3(.39,.73,.147),"c8bda7")
             part(edge,unit,Vector3(0,.748,2.18),Vector3(.40,.092,.22),"e9dec6")
-        for h in [.85,3.8]:
-            part(basin,shaft,Vector3(0,h,0),Vector3(2.79,.084,2.79),"a49b88")
+        for row in range(10):
+            part(basin,unit,Vector3(0,.4*row+.38,0),Vector3(4.61,.023,.592),"a49b88")
+            for col in range(5):
+                part(basin,unit,Vector3(-2.12+col*.91+.39*(row%2),.4*row+.18,0),Vector3(.018,.39,.592),"a49b88")
+        part(basin,unit,Vector3(0,4,0),Vector3(4.76,.126,.69),"d0c8b5")
+    flush()
+
+func landmarks() -> void:
+    # Silver surround at the start corner, facing the radial approach.
+    var corner := Transform3D(Basis(Vector3.UP,-PI/4),Vector3(-3.75,.97,3.75))
+    var oval := SphereMesh.new()
+    oval.radial_segments = 24
+    oval.rings = 12
+    for ring in [[.53,.71,.18,.0,"c4cad2"],[.421,.59,.154,.052,"72777b"],[.349,.51,.14,.08,"eae7dd"],[.234,.324,.09,.121,"271e20"]]:
+        part(corner,oval,Vector3(0,0,ring[3]),Vector3(ring[0],ring[1],ring[2]),ring[4])
+    # Low semicircular wall of the Hijr, leaving gaps by both corners.
+    for i in range(27):
+        var a := (i-13)*.11
+        var wall := Transform3D(Basis(Vector3.UP,-a),Vector3.ZERO)
+        wall.origin = Vector3(4.68+3.55*cos(a),0,3.55*sin(a))
+        part(wall,unit,Vector3(0,.42,0),Vector3(.46,.86,.406),"d9cfba")
+        part(wall,unit,Vector3(0,.87,0),Vector3(.54,.075,.42),"f6ebd8")
+        if i%2==0:
+            world._solid(wall.origin+Vector3.UP*.43,Vector3(.78,.89,.78))
+    var maqam := Transform3D(Basis.IDENTITY,Vector3(-1.3,0,7.37))
+    part(maqam,shaft,Vector3(0,.139,0),Vector3(1.17,.155,1.17),"d4b776")
+    part(maqam,shaft,Vector3(0,.99,0),Vector3(.79,.81,.79),"514230")
+    for j in range(32):
+        var face := maqam*Transform3D(Basis(Vector3.UP,j*TAU/32),Vector3.ZERO)
+        part(face,unit,Vector3(0,1.04,.42),Vector3(.032 if j%4 else .081,1.44,.05),"e7b652")
+    for j in range(14):
+        part(maqam,shaft,Vector3(0,.375+.104*j,0),Vector3(.9,.011,.9),"ab772c")
+    for y in [.34,1.76,1.86]:
+        part(maqam,shaft,Vector3(0,y,0),Vector3(1.01,.04,1.01),"e7b652")
+    part(maqam,dome,Vector3(0,1.89,0),Vector3(.47,.44,.47),"e7b652")
+    world._solid(maqam.origin+Vector3.UP,Vector3(1,2.3,1))
+    flush()
+    # Coffered ceiling and paired green light strips in the shortened Mas'a.
+    var hall := Transform3D(Basis.IDENTITY,Vector3(0,0,34))
+    part(hall,unit,Vector3(0,6.08,0),Vector3(39,.25,9.82),"dcd1bb")
+    for side in [-1,1]:
+        part(hall,unit,Vector3(0,5.81,side*4.62),Vector3(39,.36,.61),"c4b59c")
+        for i in range(10):
+            var x := -17.55+i*3.9
+            part(hall,unit,Vector3(x,5.9,side*2.35),Vector3(3.58,.124,3.91),"957d5a")
+            part(hall,unit,Vector3(x,5.824,side*2.35),Vector3(3.45,.077,3.8),"f0e2c6")
+            part(hall,shaft,Vector3(x,5.72,side*2.35),Vector3(.62,.088,.62),"ffd58e")
+        for i in range(5):
+            var x := -16+i*8
+            part(hall,shaft,Vector3(x,4.92,side*5.2),Vector3(.47,.78,.47),"e9dfcf")
+            for h in [.3,4.22,5.57]:
+                part(hall,shaft,Vector3(x,h,side*5.2),Vector3(.73,.097,.73),"bc9959")
+        part(hall,unit,Vector3(0,5.69,side*.36),Vector3(8,.12,.17),"23eb80")
+        for x in [-4,4]:
+            part(hall,unit,Vector3(x,5.54,side*2.39),Vector3(.184,.12,4.48),"23eb80")
     flush()

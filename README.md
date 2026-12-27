@@ -1,5 +1,7 @@
 # Hajj Simulator · Godot 4
 
+Wähle im Startmenü **Nur Umra** (10 Schritte) oder **Hadsch · Tamattu** (20 Schritte). Unter **Direkt üben** kannst du Wudu, Ghusl und zwei Rakʿat ansehen, drehen, pausieren und wiederholen. **Lernen** öffnet das Menü unterwegs. Die vier sunnitischen Profile ändern ausgewählte Hinweise und die Handhaltung beim Stehen. Die App speichert die Auswahl lokal. Ein Wechsel der Route startet die Reise neu.
+
 Eine deutschsprachige 3D-Lernreise mit 20 Schritten an acht Stationen. Das Beispiel folgt einer vereinfachten Tamattu-Reise. Du startest am Miqat mit einer Reisetasche. Bestätige die Vorbereitung über **Jetzt handeln**, gehe zum Kleiderregal und bestätige **Kleidung anlegen**. Die Spielfigur trägt danach die weißen Tücher.
 
 ![Vier Figuren aus der Lernreise](docs/models/pilger.jpg)
@@ -36,9 +38,10 @@ Die zehn Varianten umfassen zwei Outfits der Spielfigur und acht Modelle für di
 
 ## Entwicklung
 
-Im Projektordner mit einer Godot-Installation im Suchpfad ausführen. Die ersten vier Befehle testen die Steuerung, die Lernreise, die automatische Umrundung und die 3D-Modelle. Der letzte Befehl erzeugt den GLB-Export neu.
+Im Projektordner mit einer Godot-Installation im Suchpfad ausführen. Die ersten fünf Befehle testen die Steuerung, die Lernreise, die automatische Umrundung und die 3D-Modelle. Der letzte Befehl erzeugt den GLB-Export neu.
 
 ```sh
+godot --headless --fixed-fps 60 -s tests/academy.gd -- --touch
 godot --headless --fixed-fps 60 -s tests/smoke.gd -- --touch
 godot --headless --fixed-fps 60 -s tests/journey.gd -- --touch
 godot --headless --fixed-fps 60 -s tests/ring.gd -- --touch
@@ -53,3 +56,12 @@ Der Durchlauf der Lernreise simuliert die Positionen und betätigt die Schaltfl�
 Die Orte sind gestalterisch vereinfacht und die Distanzen verkürzt. Auch die Rituale sind vereinfacht. Hadsch-Formen, Rechtsschulen und persönliche Umstände können zu abweichenden Abläufen führen. Die Inhalte benötigen vor einer Veröffentlichung eine fachliche Prüfung. Eine Bestätigung im Spiel trifft keine Aussage über die religiöse Gültigkeit einer Handlung.
 
 Die ZIP enthält das Godot-Projekt. Eine installierbare Android-App und eine Messung der Bildrate auf einem echten Smartphone stehen noch aus.
+
+## Grundlagen der Lernkarten
+
+- [Wudu, Sahih al-Bukhari 159](https://sunnah.com/bukhari:159) und [Ghusl, 248](https://sunnah.com/bukhari:248)
+- [Islamic Relief UK zum Gebetsablauf](https://www.islamic-relief.org.uk/resources/knowledge-base/five-pillars-of-islam/salah/how-to-pray-salah/)
+- [Differences in Fiqh Made Easy, PDF-Seiten 31–34 und 114](https://raleighmasjid.org/wp-content/uploads/2019/01/Differences_in_Fiqh_Made_Easy.pdf)
+- [Muslim Hands zu Umra und Hadsch](https://muslimhands.org.uk/media/24fm024k/guide-to-umrah-and-hajj-1.pdf)
+
+Die Lernfigur zeigt vereinfachte Haltungen eines Mannes. Wasser, Finger und Fußstellungen sind schematisch. Der Intimbereich bleibt bedeckt. Die kurzen Sprechhilfen sind keine vollständigen Gebetstexte. Das ältere Vorschaubild des Hofs zeigt noch den vorherigen Stand.

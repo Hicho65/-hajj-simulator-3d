@@ -7,6 +7,7 @@ func _initialize() -> void:
 func run() -> void:
     var game = load("res://scenes/main.tscn").instantiate()
     root.add_child(game)
+    game.academy.start()
     game.journey.goto_step(6)
     await process_frame
     await process_frame

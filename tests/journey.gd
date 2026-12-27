@@ -26,11 +26,13 @@ func click(button: Button) -> void:
 func run() -> void:
     game = load("res://scenes/main.tscn").instantiate()
     root.add_child(game)
+    game.academy.start()
     guide = game.journey
     await process_frame
     await process_frame
     click(guide.action)
     await process_frame
+    click(game.academy.back)
     if not guide.sheet.visible:
         push_error("Start button did not open")
         quit(1)
@@ -47,7 +49,7 @@ func run() -> void:
         if i in [6,15,19]:
             game._update_tawaf_tracker()
             for j in range(1,7*128+1):
-                var a := TAU*j/128.0
+                var a := -PI/4 + TAU*j/128.0
                 game.player.position = Vector3(sin(a),0,cos(a))*15
                 game._update_tawaf_tracker()
         elif i in [9,16]:
@@ -80,6 +82,10 @@ func run() -> void:
         await process_frame
         click(guide.action)
         await process_frame
+        if i in [0,2,7]:
+            for j in game.academy.pages.size():
+                click(game.academy.forward)
+                await process_frame
         if not guide.sheet.visible or not guide.ready_here:
             push_error("Cannot confirm step %d" % i)
             quit(4)

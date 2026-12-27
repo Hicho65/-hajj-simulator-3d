@@ -2,9 +2,12 @@ extends Node3D
 
 const PlayerScript = preload("res://scripts/player.gd")
 
+var academy = preload("res://scripts/academy.gd").new()
 var journey = preload("res://scripts/journey.gd").new()
 var player: CharacterBody3D
 var stage_index := 0
+var trip_name := Label.new()
+var next_place := Button.new()
 var stage_title: Label
 var stage_body: Label
 var progress_label: Label
@@ -37,8 +40,8 @@ var quick_throw: Button
 const STICK_RADIUS := 88.0
 const JAMARAT_X := 560.0
 var camera_buttons: Array[Button] = []
-var crowd_update_timer := 0.0
-var crowd_update_interval := 1.0 / 30.0
+var animation_debt := PackedFloat32Array()
+var crowd_frame := 0
 var crowd_ring_size := 13
 var mobile_mode := false
 var jamarat_label: Label
@@ -60,8 +63,6 @@ var stages := [
 
 func _ready() -> void:
     mobile_mode = "--touch" in OS.get_cmdline_user_args() or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
-    if mobile_mode:
-        crowd_update_interval = 1.0 / 24.0
     _build_world()
     _build_hajj_locations()
     _build_sai_area()
@@ -75,11 +76,16 @@ func _ready() -> void:
     _build_interface()
     add_child(journey)
     journey.setup(self)
+    add_child(academy)
+    academy.setup(self)
+    animation_debt.resize(pilgrim_nodes.size())
     if mobile_mode:
         _enable_button_touch()
     _update_stage()
 
 func _process(delta: float) -> void:
+    if academy.panel.visible:
+        return
     if waypoint_node != null:
         waypoint_node.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.002) * 0.16
         waypoint_light.light_energy = 1.8 + sin(Time.get_ticks_msec() * 0.003) * 0.45
@@ -91,15 +97,13 @@ func _process(delta: float) -> void:
     if player.global_position.y < -3.0:
         _move_to_stage_location()
     _update_guidance()
-    crowd_update_timer += delta
-    if crowd_update_timer >= crowd_update_interval:
-        _update_crowd(minf(crowd_update_timer,.08))
-        crowd_update_timer = 0
+    _update_crowd(delta)
 
 var local_time := 0.0
 
 func _update_crowd(delta: float) -> void:
     local_time += delta
+    crowd_frame += 1
     var loop := stage_index in [1,7] and practice_mode != "sai"
     var visible_count := pilgrim_nodes.size() if loop else (10 if mobile_mode else 16)
     for i in range(visible_count):
@@ -144,7 +148,11 @@ func _update_crowd(delta: float) -> void:
                     person.position = Vector3(JAMARAT_X+18.0*sin(a),-.04,-5.0-(i%3)*1.6)
                     person.rotation.y = atan2(18*cos(a),sin(a))
                     speed = absf(cos(a))*1.58
-        person.animate(delta,speed/person.scale.y)
+        # Positions follow every rendered frame. Stagger distant bone updates only.
+        animation_debt[i] += delta
+        if not mobile_mode or delta==0 or person.position.distance_squared_to(player.position)<144 or (i+crowd_frame)%2==0:
+            person.animate(animation_debt[i],speed/person.scale.y)
+            animation_debt[i] = 0
 
 func _prepare_location() -> void:
     var night := stage_index == 4
@@ -480,11 +488,9 @@ func _build_hajj_locations() -> void:
     var jamarat_names := ["KLEINE JAMRA", "MITTLERE JAMRA", "JAMRAT AL-AQABA"]
     for i in range(3):
         var pillar_x := JAMARAT_X - 12.0 + float(i) * 12.0
-        var pillar := _add_cylinder("Jamarat marker", Vector3(pillar_x, 2.0, 0), 1.0, 4.0, Color(0.86, 0.85, 0.80))
-        _solid(Vector3(pillar_x, 2, 0), Vector3(2.65, 4, 2.65))
-        _solid(Vector3(pillar_x, .36, 0), Vector3(4.3, .78, 4.3))
-        pillar.scale.x = 1.35
-        pillar.scale.z = 1.35
+        _add_box("Jamra wall",Vector3(pillar_x,2,0),Vector3(4.6,4,.58),Color("bfb59f"))
+        _solid(Vector3(pillar_x, 2, 0), Vector3(4.6,4,.58))
+        _solid(Vector3(pillar_x, .36, 0), Vector3(6.6,.78,4.3))
         var marker_label := Label3D.new()
         marker_label.text = jamarat_names[i]
         marker_label.font_size = 34
@@ -608,7 +614,7 @@ func _stage_spawn_position() -> Vector3:
         0:
             return Vector3(-140, 0.1, 12)
         1, 7:
-            return Vector3(0, 0.1, 15)
+            return Vector3(-1,0,1).normalized()*15+Vector3.UP*.1
         2:
             return Vector3(140, 0.1, 25)
         5:
@@ -636,6 +642,8 @@ func _move_to_stage_location() -> void:
         _reset_sai_tracker()
     player.camera_tilt = 0
     player.camera_yaw = -PI / 2.0 if practice_mode == "sai" else 0.0
+    if stage_index in [1,7] and practice_mode=="tawaf":
+        player.camera_yaw = -PI/4
     player.rotation.y = player.camera_yaw+PI
     if player.camera != null:
         player.camera.global_position = player.global_position + player._camera_offset()
@@ -720,8 +728,7 @@ func _build_interface() -> void:
     content.add_theme_constant_override("separation",9)
     panel.add_child(content)
 
-    var heading := Label.new()
-    heading.text = "TAMATTU · LERNREISE"
+    var heading := trip_name
     heading.add_theme_font_size_override("font_size",22)
     heading.add_theme_color_override("font_color", Color(0.92, 0.72, 0.34))
     content.add_child(heading)
@@ -797,7 +804,7 @@ func _build_interface() -> void:
     _style_ui_button(prev, false)
     prev.pressed.connect(_previous_stage)
     nav.add_child(prev)
-    var next := Button.new()
+    var next := next_place
     next.text = "Ort wechseln  →"
     _style_ui_button(next, true)
     next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -941,8 +948,12 @@ func _exit_tree() -> void:
 func _can_tap(button: BaseButton) -> bool:
     if button.disabled or not button.is_visible_in_tree():
         return false
+    if academy.panel.visible:
+        return academy.panel.is_ancestor_of(button)
     if journey.sheet.visible:
         return journey.sheet.is_ancestor_of(button)
+    if button==academy.menu:
+        return true
     if interface_panel.visible:
         return button == interface_toggle_button or interface_panel.is_ancestor_of(button)
     return true
@@ -994,7 +1005,7 @@ func _input(event: InputEvent) -> void:
     if mobile_mode and _button_input(event):
         get_viewport().set_input_as_handled()
         return
-    if journey.sheet.visible or not mobile_mode or stick == null or interface_panel.visible:
+    if academy.panel.visible or journey.sheet.visible or not mobile_mode or stick == null or interface_panel.visible:
         return
     if event is InputEventScreenTouch:
         if not event.pressed or event.canceled:
@@ -1022,7 +1033,7 @@ func _input(event: InputEvent) -> void:
     get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-    if journey.sheet.visible or not mobile_mode or interface_panel.visible or look_finger != -1:
+    if academy.panel.visible or journey.sheet.visible or not mobile_mode or interface_panel.visible or look_finger != -1:
         return
     if event is InputEventScreenTouch and event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.45:
         for button in camera_buttons + [quick_throw]:
@@ -1050,7 +1061,7 @@ func _update_tawaf_tracker() -> void:
         return
     var offset := player.global_position
     var radius := Vector2(offset.x, offset.z).length()
-    if radius < 5.5 or radius > 24.0:
+    if radius < 9.0 or radius > 24.0:
         tawaf_label.text = "TAWAF-ÜBUNG: Bleib in einem gleichmäßigen Abstand zur Kaaba."
         tawaf_tracking_ready = false
         tawaf_angle_progress = 0.0
@@ -1058,6 +1069,9 @@ func _update_tawaf_tracker() -> void:
 
     var current_angle := atan2(offset.z, offset.x)
     if not tawaf_tracking_ready:
+        if absf(wrapf(current_angle-3*PI/4,-PI,PI))>.13:
+            tawaf_label.text = "Beginne wieder auf Höhe des Schwarzen Steins."
+            return
         last_tawaf_angle = current_angle
         tawaf_tracking_ready = true
         tawaf_label.text = "TAWAF-ÜBUNG: %d von 7 Rundgängen" % tawaf_laps
@@ -1073,6 +1087,7 @@ func _update_tawaf_tracker() -> void:
             tawaf_angle_progress = maxf(0.0, tawaf_angle_progress - TAU)
             tawaf_laps += 1
     else:
+        tawaf_tracking_ready = false
         tawaf_angle_progress = 0.0
 
     if tawaf_laps >= 7:
@@ -1203,7 +1218,7 @@ func _update_jamarat_tracker() -> void:
     else:
         jamarat_throw_button.disabled = true
         jamarat_throw_button.text = "Gehe zur Ziel-Jamra"
-        jamarat_label.text = "Ziel: %s · %d/7. Nähere dich der markierten Säule." % [target_name, jamarat_throws]
+        jamarat_label.text = "Ziel: %s · %d/7. Nähere dich der markierten Wand." % [target_name, jamarat_throws]
 
 func _perform_jamarat_throw() -> void:
     if journey.step == 14 or not jamarat_near_target or (stage_index != 5 and stage_index != 6):
@@ -1213,7 +1228,7 @@ func _perform_jamarat_throw() -> void:
     var center := Vector3(JAMARAT_X - 12 + 12*(2 if stage_index == 5 else jamarat_target_index),0,0)
     var normal := player.global_position-center
     normal.y = 0
-    var point := center+normal.normalized()*1.76
+    var point := center+Vector3(clampf(normal.x*.45,-1.7,1.7),0,1.2 if normal.z>=0 else -1.2)
     point.y = .42
     player.throw_at(point)
     jamarat_throws += 1
@@ -1233,10 +1248,14 @@ func _perform_jamarat_throw() -> void:
 
 func _update_stage() -> void:
     var item: Dictionary = stages[stage_index]
-    progress_label.text = "ABSCHNITT %d VON %d" % [stage_index+1,stages.size()]
+    progress_label.text = "ABSCHNITT %d VON %d" % [stage_index+1,2 if academy.short_trip else stages.size()]
     stage_title.text = item["title"]
     place_label.text = "Ort: " + item["place"]
     stage_body.text = item["body"]
+    trip_name.text = "UMRA · LERNREISE" if academy.short_trip else "TAMATTU · LERNREISE"
+    next_place.disabled = stage_index >= (1 if academy.short_trip else 7)
+    if academy.short_trip:
+        stage_body.text = "Bereite dich auf die Umra vor. Fasse die Absicht vor dem Überschreiten der Miqat-Grenze und sprich die Talbiya." if stage_index==0 else "Beginne den Tawaf am Schwarzen Stein. Nach dem Gebet und Zamzam folgen Sa’i und das Kürzen der Haare."
     _reset_tawaf_tracker()
     _reset_sai_tracker()
     practice_mode = "tawaf"
@@ -1256,7 +1275,7 @@ func _update_stage() -> void:
         journey.select(journey.FIRST[stage_index])
 
 func _next_stage() -> void:
-    if stage_index == stages.size() - 1:
+    if stage_index == stages.size() - 1 or (academy.short_trip and stage_index>=1):
         return
     stage_index = mini(stage_index+1,stages.size()-1)
     _update_stage()

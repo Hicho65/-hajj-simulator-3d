@@ -38,6 +38,7 @@ func validate_actor(actor) -> void:
 func run() -> void:
     var game = load("res://scenes/main.tscn").instantiate()
     root.add_child(game)
+    game.academy.start()
     await process_frame
     var player = game.player
     var hero = player.avatar

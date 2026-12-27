@@ -29,6 +29,7 @@ func drag(index: int, point: Vector2, delta: Vector2) -> void:
 func run() -> void:
     game = load("res://scenes/main.tscn").instantiate()
     root.add_child(game)
+    game.academy.start()
     await process_frame
     await process_frame
     if not game.mobile_mode:
@@ -55,7 +56,8 @@ func run() -> void:
     check(not game.journey.sheet.visible, "release outside cancels")
     finger(1,tap,true)
     finger(1,tap,false)
-    check(game.journey.sheet.visible, "action with second finger")
+    check(game.academy.book.visible, "action with second finger")
+    game.academy.leave()
     check(game.player.stick_input==Vector2.ZERO, "modal stops movement")
     tap = game.journey.cancel.get_global_rect().get_center()
     finger(1,tap,true)
@@ -82,12 +84,16 @@ func run() -> void:
     game.stage_index = 1
     game._update_stage()
     game._update_tawaf_tracker()
+    game.player.position = Vector3(0,0,15)
     for i in range(100):
         game.player.position.x = 2 if i % 2 == 0 else 0
         game._update_tawaf_tracker()
     check(game.tawaf_laps == 0, "no laps from rocking")
+    game.player.position = game._stage_spawn_position()
+    game._reset_tawaf_tracker()
+    game._update_tawaf_tracker()
     for i in range(1, 7 * 128 + 1):
-        var a := TAU * i / 128.0
+        var a := -PI/4 + TAU * i / 128.0
         game.player.position = Vector3(sin(a), 0, cos(a)) * 15
         game._update_tawaf_tracker()
     check(game.tawaf_laps == 7, "seven laps")
