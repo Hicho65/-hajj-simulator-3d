@@ -35,6 +35,17 @@ func run() -> void:
         check(game.visit==i+1 and not game.journey.visible,"city entry")
         var landmark := Vector3(26,53, -59) if i==0 else Vector3(843,21,-19)
         check(game.player.camera.is_position_in_frustum(landmark),"landmark in view")
+        if i==0:
+            var guide = game.guide
+            tap(guide.light)
+            tap(guide.launch)
+            for k in guide.STOPS.size():
+                await process_frame
+                check(guide.overlay.visible and guide.page==k and guide.lens.current,"guide camera")
+                check(guide.lens.is_position_in_frustum(guide.STOPS[k][3]),"guide focus")
+                check(guide.copy.get_rect().end.y<=710,"guide overflow")
+                tap(guide.forward)
+            check(game.player.camera.current and game.player.visible and guide.evening,"guide exit")
         tap(a.menu)
         check(game.visit==0 and game.player.position==before and a.home.is_visible_in_tree(),"city return")
     tap(a.routes[1])

@@ -2,6 +2,7 @@ extends Node3D
 
 const PlayerScript = preload("res://scripts/player.gd")
 
+var guide = preload("res://scripts/kaaba_guide.gd").new()
 var academy = preload("res://scripts/academy.gd").new()
 var journey = preload("res://scripts/journey.gd").new()
 var player: CharacterBody3D
@@ -80,6 +81,8 @@ func _ready() -> void:
     journey.setup(self)
     add_child(academy)
     academy.setup(self)
+    add_child(guide)
+    guide.setup(self)
     animation_debt.resize(pilgrim_nodes.size())
     build_flock()
     if mobile_mode:
@@ -1024,7 +1027,7 @@ func _input(event: InputEvent) -> void:
     if mobile_mode and _button_input(event):
         get_viewport().set_input_as_handled()
         return
-    if academy.panel.visible or journey.sheet.visible or not mobile_mode or stick == null or interface_panel.visible:
+    if guide.overlay.visible or academy.panel.visible or journey.sheet.visible or not mobile_mode or stick == null or interface_panel.visible:
         return
     if event is InputEventScreenTouch:
         if not event.pressed or event.canceled:
@@ -1052,7 +1055,7 @@ func _input(event: InputEvent) -> void:
     get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-    if academy.panel.visible or journey.sheet.visible or not mobile_mode or interface_panel.visible or look_finger != -1:
+    if guide.overlay.visible or academy.panel.visible or journey.sheet.visible or not mobile_mode or interface_panel.visible or look_finger != -1:
         return
     if event is InputEventScreenTouch and event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.45:
         for button in camera_buttons + [quick_throw]:
@@ -1312,6 +1315,7 @@ func enter_city(index: int) -> void:
     _release_controls()
     saved_visit = [player.transform,player.camera_yaw,player.camera_tilt,player.camera_distance,player.camera_height,player.follow_ring,interface_panel.visible,player.avatar.position.y]
     visit = index
+    guide.visible = visit==1
     interface_panel.hide()
     interface_toggle_button.hide()
     if mobile_mode:
@@ -1343,6 +1347,9 @@ func snap_view() -> void:
     player.camera.look_at(player.position+player._focus(),Vector3.UP)
 
 func exit_city() -> void:
+    guide.hide()
+    if guide.evening:
+        guide.toggle_light()
     visit = 0
     player.transform = saved_visit[0]
     player.camera_yaw = saved_visit[1]

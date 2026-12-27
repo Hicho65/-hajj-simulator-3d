@@ -368,21 +368,28 @@ func kiswah() -> void:
     var silk := "16161a"
     for side in range(4):
         var frame := Transform3D(Basis(Vector3.UP,side*PI/2),Vector3.ZERO)
-        for h in [5.92,6.0,6.4,6.48]:
+        for h in [5.24,5.31,5.72,5.79]:
             part(frame,unit,Vector3(0,h,3.776),Vector3(7.56,.036,.042),gold)
         for i in range(6):
             var x := (i-2.5)*1.24
-            part(frame,unit,Vector3(x,6.2,3.766),Vector3(1.02,.29,.036),border)
-            part(frame,unit,Vector3(x,6.2,3.788),Vector3(.94,.206,.026),silk)
+            part(frame,unit,Vector3(x,5.51,3.766),Vector3(1.02,.29,.036),border)
+            part(frame,unit,Vector3(x,5.51,3.788),Vector3(.94,.206,.026),silk)
             for k in range(5):
-                var tile := frame*Transform3D(Basis(Vector3.BACK,PI/4),Vector3(x+(k-2)*.173,6.2,3.81))
+                var tile := frame*Transform3D(Basis(Vector3.BACK,PI/4),Vector3(x+(k-2)*.173,5.51,3.81))
                 part(tile,unit,Vector3.ZERO,Vector3(.097,.097,.022),gold)
             if i<5:
-                rosette(frame,x+.62,6.2,3.804,.098,gold)
+                rosette(frame,x+.62,5.51,3.804,.098,gold)
+        for i in range(48):
+            var x := (i-23.5)*.156
+            for signum_x in [-1,1]:
+                var filigree := frame*Transform3D(Basis(Vector3.BACK,.74*signum_x),Vector3(x,5.51,3.833))
+                part(filigree,unit,Vector3.ZERO,Vector3(.017,.33,.016),gold)
+        part(frame,unit,Vector3(0,7.56,3.65),Vector3(7.5,.14,.21),silk)
+        part(frame,unit,Vector3(0,7.54,3.46),Vector3(7,.09,.19),"eadccc")
         for x in [-2.49,-1.25,1.25,2.49]:
-            rosette(frame,x,5.51,3.783,.148,border)
+            rosette(frame,x,4.81,3.783,.148,border)
         for x in [-3.61,3.61]:
-            for y in [5.21,5.49,5.77]:
+            for y in [1.65,2.38,3.11,3.84,4.57]:
                 part(frame*Transform3D(Basis(Vector3.BACK,PI/4),Vector3(x,y,3.77)),unit,Vector3.ZERO,Vector3(.143,.143,.024),gold)
     var door := Transform3D(Basis.IDENTITY,Vector3(-1.74,0,3.78))
     part(door,unit,Vector3(0,3.0,.02),Vector3(2.04,3.92,.082),silk)
@@ -403,6 +410,28 @@ func kiswah() -> void:
     rosette(door,0,4.123,.111,.31,gold)
     for s in [-1,1]:
         rosette(door,s*.54,4.123,.111,.135,gold)
+    # The two folds of the Sitara part over the lower half of the door.
+    for sign_x in [-1,1]:
+        for row in range(12):
+            var y := 1.36+.198*row
+            var gap := maxf(.009,(3.29-y)*.218)
+            var half := (.68-gap)*.5
+            var x: float = sign_x*(gap+half)
+            part(door,unit,Vector3(x,y,.256),Vector3(half*2,.203,.044),silk)
+            part(door,unit,Vector3(x,y+.083,.287),Vector3(half*2,.018,.014),gold)
+            for k in range(3):
+                var detail := door*Transform3D(Basis(Vector3.BACK,PI/4),Vector3(x+half*(k-1)*.62,y,.288))
+                part(detail,unit,Vector3.ZERO,Vector3(.054,.054,.014),gold)
+            part(door,unit,Vector3(sign_x*gap,y,.292),Vector3(.038,.21,.019),gold)
+        rosette(door,.411*sign_x,2.92,.32,.201,gold)
+    for row in range(4):
+        for j in range(4):
+            part(door,unit,Vector3((j-1.5)*.5,.38+row*.262,.067),Vector3(.485,.245,.097),"454441")
+    part(Transform3D.IDENTITY,unit,Vector3(0,7.505,0),Vector3(6.82,.017,6.82),"cbb596")
+    part(Transform3D.IDENTITY,unit,Vector3(4.29,7.625,0),Vector3(1.63,.133,.294),gold)
+    for z in [-.15,.15]:
+        part(Transform3D.IDENTITY,unit,Vector3(4.29,7.724,z),Vector3(1.63,.176,.039),gold)
+    part(Transform3D.IDENTITY,unit,Vector3(5.066,7.486,0),Vector3(.081,.29,.298),border)
     flush()
 
 func forecourt() -> void:
@@ -500,6 +529,15 @@ func landmarks() -> void:
         wall.origin = Vector3(4.68+3.55*cos(a),0,3.55*sin(a))
         part(wall,unit,Vector3(0,.42,0),Vector3(.46,.86,.406),"d9cfba")
         part(wall,unit,Vector3(0,.87,0),Vector3(.54,.075,.42),"f6ebd8")
+        if i in [3,13,23]:
+            part(wall,shaft,Vector3(0,1.22,0),Vector3(.078,.34,.078),"e7b652")
+            part(wall,shaft,Vector3(0,1.73,0),Vector3(.226,.22,.226),"23eb80")
+            for h in [1.49,1.97]:
+                part(wall,shaft,Vector3(0,h,0),Vector3(.29,.042,.29),"e7b652")
+            for j in range(6):
+                var bar := wall.rotated_local(Vector3.UP,j*TAU/6)
+                part(bar,unit,Vector3(0,1.73,.115),Vector3(.032,.467,.031),"e7b652")
+            part(wall,dome,Vector3(0,2.01,0),Vector3(.144,.16,.144),"e7b652")
         if i%2==0:
             world._solid(wall.origin+Vector3.UP*.43,Vector3(.78,.89,.78))
     var maqam := Transform3D(Basis.IDENTITY,Vector3(-1.3,0,7.37))

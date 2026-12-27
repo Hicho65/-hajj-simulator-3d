@@ -276,6 +276,15 @@ func _process(delta: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
     if not event is InputEventKey or not event.pressed or event.echo:
         return
+    if game.guide.overlay.visible:
+        if event.keycode==KEY_ESCAPE:
+            game.guide.finish()
+        elif event.keycode==KEY_RIGHT:
+            game.guide.move(1)
+        elif event.keycode==KEY_LEFT:
+            game.guide.move(-1)
+        get_viewport().set_input_as_handled()
+        return
     if panel.visible:
         if book.visible:
             if event.keycode in [KEY_F,KEY_RIGHT,KEY_ENTER]:

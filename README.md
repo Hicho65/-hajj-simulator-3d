@@ -1,5 +1,7 @@
 # Hajj Simulator · Godot 4
 
+Unter **Mekka erkunden → Kaaba kennenlernen** öffnest du elf Kameraansichten. Mit **Abendlicht** wechselst du die Beleuchtung. Die Ornamente sind stilisiert. Der Hinweis auf Sure 22, Vers 32 stammt aus der bereitgestellten Nurtur-Vorlage.
+
 Über **Mekka erkunden** und **Medina erkunden** gelangst du direkt zu den beiden Höfen. **Zurück** bringt dich ins Menü. Mit **Reise fortsetzen** kehrst du an deine vorherige Position zurück. Beide Orte sind freie, verkleinerte 3D-Nachbildungen. Die Uhr zeigt eine feste Beispielzeit. Medina ist ein separater Besuch außerhalb der Lernroute.
 
 Wähle im Startmenü **Nur Umra** (10 Schritte) oder **Hadsch · Tamattu** (20 Schritte). Unter **Direkt üben** kannst du Wudu, Ghusl und zwei Rakʿat ansehen, drehen, pausieren und wiederholen. **Lernen** öffnet das Menü unterwegs. Die vier sunnitischen Profile ändern ausgewählte Hinweise und die Handhaltung beim Stehen. Die App speichert die Auswahl lokal. Ein Wechsel der Route startet die Reise neu.
